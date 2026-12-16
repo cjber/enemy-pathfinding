@@ -1,0 +1,71 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      DOTNET_CLI_HOME: ${{ github.workspace }}/.dotnet-home
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Check the release tag and extract notes
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=${GITHUB_REF_NAME#v}
+          git merge-base --is-ancestor HEAD origin/main
+          tag_object=$(git rev-parse "refs/tags/$GITHUB_REF_NAME")
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_object" | jq -e '.verification.verified'
+          grep -Fxq "version = $version" EnemyPathfinding/build.txt
+          awk -v version="$version" '
+            /^## / { if (found) exit; found = ($2 == "[" version "]"); next }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          grep -q '[[:alnum:]]' "$RUNNER_TEMP/release-notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Read pinned tModLoader version
+        id: tml
+        run: |
+          source scripts/tml-version.txt
+          echo "version=$tml_version" >> "$GITHUB_OUTPUT"
+          echo "sha256=$tml_sha256" >> "$GITHUB_OUTPUT"
+      - name: Install pinned tModLoader
+        env:
+          TML_VERSION: ${{ steps.tml.outputs.version }}
+          TML_SHA256: ${{ steps.tml.outputs.sha256 }}
+        run: |
+          zip="$RUNNER_TEMP/tModLoader.zip"
+          if [[ ! -f "$zip" ]]; then
+            curl --fail --silent --show-error --location --output "$zip" \
+              "https://github.com/tModLoader/tModLoader/releases/download/v${TML_VERSION}/tModLoader.zip"
+          fi
+          echo "$TML_SHA256  $zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/tml"
+          unzip -q -o "$zip" -d "$RUNNER_TEMP/tml"
+      - name: Gate
+        env:
+          TML_DIR: ${{ runner.temp }}/tml
+        run: scripts/gate.sh
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/enemy-pathfinding.tmod \
+            --title "Enemy Pathfinding v$VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
