@@ -1,0 +1,14 @@
+bin/
+obj/
+dist/
+*.tmod
+.vs/
+.idea/
+*.user
+.DS_Store
+tests/bin/
+tests/obj/
+.run/
+.build/
+.research/
+.tml-save/
