@@ -1,0 +1,29 @@
+Configs: {
+	EnemyPathfindingConfig: {
+		DisplayName: Enemy Pathfinding
+
+		Enabled: {
+			Label: Enable enemy pathfinding
+			Tooltip: Routes stuck hostile ground enemies around obstacles to reach the player.
+		}
+
+		SearchRangeTiles: {
+			Label: Search range (tiles)
+			Tooltip: How far from the player an enemy may plan a path, in tiles.
+		}
+
+		MaxJumpTiles: {
+			Label: Maximum jump (tiles)
+			Tooltip: Tallest ledge an enemy may plan to jump up, in tiles.
+		}
+	}
+
+	EnemyPathfindingClientConfig: {
+		DisplayName: Enemy Pathfinding Client
+
+		ShowPathDebug: {
+			Label: Show path debug overlay
+			Tooltip: Draws each routed enemy's path and current waypoint in the world.
+		}
+	}
+}

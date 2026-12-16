@@ -7,10 +7,11 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Common/PathGrid.cs" Link="PathGrid.cs" />
-    <Compile Include="../Common/GridPathfinder.cs" Link="GridPathfinder.cs" />
-    <Compile Include="../Common/StuckTracker.cs" Link="StuckTracker.cs" />
-    <Compile Include="../Common/PathSteering.cs" Link="PathSteering.cs" />
-    <Compile Include="../Common/NavigatorState.cs" Link="NavigatorState.cs" />
+    <Compile Include="../EnemyPathfinding/Common/EnemyRules.cs" Link="EnemyRules.cs" />
+    <Compile Include="../EnemyPathfinding/Common/PathGrid.cs" Link="PathGrid.cs" />
+    <Compile Include="../EnemyPathfinding/Common/GridPathfinder.cs" Link="GridPathfinder.cs" />
+    <Compile Include="../EnemyPathfinding/Common/StuckTracker.cs" Link="StuckTracker.cs" />
+    <Compile Include="../EnemyPathfinding/Common/PathSteering.cs" Link="PathSteering.cs" />
+    <Compile Include="../EnemyPathfinding/Common/NavigatorState.cs" Link="NavigatorState.cs" />
   </ItemGroup>
 </Project>
