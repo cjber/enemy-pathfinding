@@ -91,9 +91,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         float rangePixels = rangeTiles * PathSteering.TileSize;
         bool pursuing = distance <= rangePixels && MathF.Abs(dx) <= rangePixels;
 
-        // collideY is only set by the previous tick's collision, so a mid-air jump apex
-        // (velocity.Y crossing zero) is never mistaken for standing on the ground.
-        bool grounded = npc.collideY && npc.velocity.Y == 0f;
+        bool grounded = IsGrounded(npc);
         bool blocked = npc.collideX || (grounded && MathF.Abs(npc.velocity.X) < 0.1f);
 
         if (slot.LastNpcType != npc.type)
@@ -223,6 +221,22 @@ public sealed class EnemyPathfindingSystem : ModSystem
         }
     }
 
+    /// <summary>
+    /// Standing check based on the tile under the feet rather than velocity alone, so a mid-air
+    /// jump apex is never treated as grounded and platforms count as ground.
+    /// </summary>
+    private static bool IsGrounded(NPC npc)
+    {
+        if (npc.velocity.Y < -0.1f)
+            return false;
+        int tileX = (int)MathF.Floor(npc.Center.X / PathSteering.TileSize);
+        int tileY = (int)MathF.Floor((npc.Bottom.Y + 2f) / PathSteering.TileSize);
+        if (tileX < 0 || tileX >= Main.maxTilesX || tileY < 0 || tileY >= Main.maxTilesY)
+            return false;
+        Tile tile = Main.tile[tileX, tileY];
+        return tile.HasTile && !tile.IsActuated && tile.TileType < Main.tileSolid.Length && Main.tileSolid[tile.TileType];
+    }
+
     private static bool IsEligible(NPC npc)
     {
         if (!npc.active || npc.life <= 0)
@@ -322,6 +336,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
             return;
 
         Texture2D pixel = TextureAssets.MagicPixel.Value;
+        float pixelWidth = pixel.Width;
+        float pixelHeight = pixel.Height;
         SpriteBatch spriteBatch = Main.spriteBatch;
         Vector2 screenOffset = Main.screenPosition;
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer);
@@ -350,8 +366,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
                         null,
                         new Color(70, 230, 110) * 0.8f,
                         angle,
-                        new Vector2(0f, 0.5f),
-                        new Vector2(length, 3f),
+                        new Vector2(0f, pixelHeight * 0.5f),
+                        new Vector2(length / pixelWidth, 3f / pixelHeight),
                         SpriteEffects.None,
                         0f);
                 }
@@ -368,8 +384,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
                         null,
                         color * 0.9f,
                         0f,
-                        new Vector2(0.5f, 0.5f),
-                        new Vector2(size, size),
+                        new Vector2(pixelWidth * 0.5f, pixelHeight * 0.5f),
+                        new Vector2(size / pixelWidth, size / pixelHeight),
                         SpriteEffects.None,
                         0f);
                 }
