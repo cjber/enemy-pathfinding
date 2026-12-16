@@ -91,7 +91,9 @@ public sealed class EnemyPathfindingSystem : ModSystem
         float rangePixels = rangeTiles * PathSteering.TileSize;
         bool pursuing = distance <= rangePixels && MathF.Abs(dx) <= rangePixels;
 
-        bool grounded = MathF.Abs(npc.velocity.Y) < 0.01f;
+        // collideY is only set by the previous tick's collision, so a mid-air jump apex
+        // (velocity.Y crossing zero) is never mistaken for standing on the ground.
+        bool grounded = npc.collideY && npc.velocity.Y == 0f;
         bool blocked = npc.collideX || (grounded && MathF.Abs(npc.velocity.X) < 0.1f);
 
         if (slot.LastNpcType != npc.type)
@@ -163,7 +165,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         }
 
         TilePoint waypoint = slot.State.CurrentWaypoint;
-        if (PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint))
+        if (grounded && PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint))
         {
             bool stillActive = slot.State.Advance();
             slot.ActiveStuckTicks = 0;
@@ -321,14 +323,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
         Texture2D pixel = TextureAssets.MagicPixel.Value;
         SpriteBatch spriteBatch = Main.spriteBatch;
-        spriteBatch.Begin(
-            SpriteSortMode.Deferred,
-            BlendState.AlphaBlend,
-            Main.DefaultSamplerState,
-            DepthStencilState.None,
-            Main.Rasterizer,
-            null,
-            Main.GameViewMatrix.TransformationMatrix);
+        Vector2 screenOffset = Main.screenPosition;
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer);
         try
         {
             for (int i = 0; i < slots.Length; i++)
@@ -341,8 +337,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 int start = slot.State.WaypointIndex;
                 for (int p = start; p + 1 < path.Count; p++)
                 {
-                    Vector2 from = WaypointCenter(path[p]);
-                    Vector2 to = WaypointCenter(path[p + 1]);
+                    Vector2 from = WaypointCenter(path[p]) - screenOffset;
+                    Vector2 to = WaypointCenter(path[p + 1]) - screenOffset;
                     Vector2 delta = to - from;
                     float length = delta.Length();
                     if (length <= 0.1f)
@@ -362,7 +358,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
                 for (int p = start; p < path.Count; p++)
                 {
-                    Vector2 center = WaypointCenter(path[p]);
+                    Vector2 center = WaypointCenter(path[p]) - screenOffset;
                     bool current = p == start;
                     Color color = current ? new Color(255, 230, 70) : new Color(80, 255, 120);
                     float size = current ? 10f : 6f;

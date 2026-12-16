@@ -26,7 +26,7 @@ BUILD_DIR="$PWD/.build/EnemyPathfinding"
 SAVE_DIR="$PWD/.tml-save"
 rm -rf "$PWD/.build" "$SAVE_DIR"
 mkdir -p "$BUILD_DIR/Common" "$BUILD_DIR/Localization"
-cp EnemyPathfinding.csproj build.txt description.txt icon.png EnemyPathfinding.cs "$BUILD_DIR/"
+cp EnemyPathfinding.csproj build.txt description.txt icon.png icon_small.png EnemyPathfinding.cs "$BUILD_DIR/"
 cp Common/*.cs "$BUILD_DIR/Common/"
 cp Localization/en-US_Mods.EnemyPathfinding.hjson "$BUILD_DIR/Localization/"
 

@@ -50,8 +50,8 @@ public static class PathSteering
     }
 
     /// <summary>
-    /// Upward speed that clears riseTiles tiles of height with an 8 px margin. Terraria applies
-    /// gravity after AI, so the discrete jump apex is slightly higher than v^2/(2g).
+    /// Upward speed that clears riseTiles tiles of height with a full tile of margin. Terraria
+    /// applies gravity after AI, so the discrete jump apex is slightly higher than v^2/(2g).
     /// </summary>
     public static float JumpVelocity(int riseTiles, float gravity)
     {
@@ -59,8 +59,8 @@ public static class PathSteering
             riseTiles = 1;
         if (gravity <= 0f)
             gravity = 0.4f;
-        float height = riseTiles * TileSize + 8f;
+        float height = riseTiles * TileSize + TileSize;
         float velocity = MathF.Sqrt(2f * gravity * height);
-        return Math.Clamp(velocity, 4.0f, 8.5f);
+        return Math.Clamp(velocity, 4.5f, 8.5f);
     }
 }
