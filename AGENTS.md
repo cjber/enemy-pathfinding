@@ -1,24 +1,31 @@
 # Enemy Pathfinding
 
-Server-side-style gameplay tModLoader mod for Terraria 1.4.4, written in C# on .NET 8. Hostile ground enemies using fighter AI (`aiStyle` 3) that get blocked and make no progress toward the player are routed around the obstacle with A* tile pathfinding and waypoint steering. The pure planner and rules live in `Common/` and compile without tModLoader for the tests.
+tModLoader (Terraria) mod. Enemy Pathfinding routes hostile fighter-AI ground enemies around obstacles with A* tile pathfinding and waypoint steering. Mod sources live in `EnemyPathfinding/`; pure planner and rule files in `EnemyPathfinding/Common/` have no Terraria types so `tests/` runs without tModLoader.
 
 ## Commands
 
-- Setup: .NET 8 SDK and tModLoader installed through Steam (`TMODLOADER_PATH` overrides the default Linux install path).
-- Tests without tModLoader: `dotnet run --project tests`.
-- Format check: `dotnet format whitespace . --folder --verify-no-changes` and `dotnet format tests/EnemyPathfinding.Tests.csproj --verify-no-changes`.
-- Gate: `bash scripts/gate.sh` runs the format check and pure tests, stages the mod sources in `.build/EnemyPathfinding`, builds with tModLoader into `.tml-save` and packages `dist/enemy-pathfinding.tmod`.
-- Release: none yet; the packaged mod is `dist/enemy-pathfinding.tmod`.
+- Setup: .NET 8 SDK and tModLoader 1.4.4 (`TML_DIR` overrides the Steam path).
+- Gate: `scripts/gate.sh` (whitespace format check, `dotnet run --project tests`, mod build into `.tml-save/`, package to `dist/enemy-pathfinding.tmod`). Fails when tModLoader is missing.
+- Tests only: `dotnet run --project tests`.
+- Load smoke: `scripts/smoke.sh` after the gate (headless server on a small world, running the `ENEMY_PATHFINDING_TEST=1` checks in `EnemyPathfindingTestSystem`).
+- Release: push a signed `vX.Y.Z` tag on `main` matching `EnemyPathfinding/build.txt`; `release.yml` builds with the pinned tModLoader and attaches the `.tmod` and CHANGELOG notes to the GitHub release. Publish to the Steam Workshop from tModLoader's Mod Sources menu.
 
 ## Conventions
 
 - Keep the mod folder, assembly name, root namespace and `Mod` class named `EnemyPathfinding`. tModLoader requires them to match.
-- Keep Terraria-free logic in `Common/` and link new pure files into `tests/EnemyPathfinding.Tests.csproj`.
+- Keep Terraria-free logic in `EnemyPathfinding/Common/` and link new pure files into `tests/EnemyPathfinding.Tests.csproj`.
+- User-facing text lives in `EnemyPathfinding/Localization/*.hjson`; do not nest the file under `Mods.EnemyPathfinding`.
+- The mod build writes to the repo-local `.tml-save/`, never to your own tModLoader data.
 - Do not commit `bin/`, `obj/`, `.build/`, `.run/`, `.tml-save/`, `dist/`, `.research/` or `.tmod` files.
-- GitHub Actions has no tModLoader install, so CI runs the format check, pure tests, actionlint, zizmor and gitleaks; packaging runs through `scripts/gate.sh` locally.
 - Use hyphens, commas or colons; no em or en dashes.
-- Record user-facing changes under `## [Unreleased]` in `CHANGELOG.md`.
+- Record player-facing changes under `## [Unreleased]` in `CHANGELOG.md`.
 
 ## Standards
 
-Follow the `repo-standards` pack.
+- `repo-standards`
+- `game-mod`
+- `terraria-mod`
+
+## Waivers
+
+None.

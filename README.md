@@ -1,33 +1,32 @@
 # Enemy Pathfinding
 
-Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that detects hostile ground enemies getting stuck against terrain and routes them around the obstacle to reach the player. It covers fighter-AI enemies such as zombies and skeletons, using an A* tile planner and waypoint steering while leaving the rest of vanilla AI and combat alone.
+Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that routes stuck hostile ground enemies around walls, cliffs and pits to reach you. Install it on the world host and on clients in multiplayer; there are no items, recipes or world setup.
 
 [![CI](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml/badge.svg)](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/cjber/enemy-pathfinding)](https://github.com/cjber/enemy-pathfinding/releases)
 
 ![A zombie routed around a wall by floating steps and a bridge to reach the player](docs/screenshots/in-game.png)
 
+A zombie that was blocked by a wall follows the planned route up floating steps and across a bridge to reach the player. The green line is the path debug overlay.
+
 ## Install
 
-Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Linux) and the .NET 8 SDK to build from source.
+Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Linux).
 
-1. Clone the repository.
-2. Run `bash scripts/gate.sh`. It runs the format check and pure tests, stages the mod sources in `.build/EnemyPathfinding`, builds the mod with tModLoader into a repo-local `.tml-save` folder and writes `dist/enemy-pathfinding.tmod`. Set `TMODLOADER_PATH` if tModLoader is not in the default Linux Steam path.
-3. Copy `dist/enemy-pathfinding.tmod` into tModLoader's `Mods` folder, open tModLoader and enable **Enemy Pathfinding** in the mods list.
-
-To build from source inside tModLoader instead, copy the repository into a `ModSources/EnemyPathfinding` folder (the folder name must match the assembly and namespace) and use **Workshop > Develop Mods**.
+1. Download `enemy-pathfinding.tmod` from the latest release, or build it from source with `scripts/gate.sh`.
+2. Copy the `.tmod` file into tModLoader's `Mods` folder.
+3. Open tModLoader and enable **Enemy Pathfinding** under Workshop > Manage Mods.
 
 ## Usage
 
-Install and enable the mod on the world host (and on clients in multiplayer, since it is a gameplay mod). No items or world setup are needed.
+Enable the mod and enter a world. No items or world setup are needed.
 
 - When a fighter-AI ground enemy is grounded, blocked and makes no progress toward the player for 30 ticks, the mod samples nearby tiles, plans a path over stand cells and steers the enemy along it.
 - The planner walks across floors and platforms, jumps up to the configured maximum jump height, steps off ledges to fall to the first floor below and keeps the enemy's body height clear of ceilings.
 - Steering follows waypoints with horizontal control, short jumps for uphill steps and air control to land on ledges. When the route ends, the enemy returns to normal vanilla AI.
 - Bosses, town NPCs, critters, flying enemies, enemies in liquids, confused enemies and enemies with custom non-fighter AI are left untouched.
 
-### Configuration
-
-Open **Settings > Mod Configuration > Enemy Pathfinding**.
+Open **Settings > Mod Configuration > Enemy Pathfinding** to change these settings.
 
 | Setting | Scope | Default | Range | Description |
 | --- | --- | --- | --- | --- |
@@ -36,34 +35,40 @@ Open **Settings > Mod Configuration > Enemy Pathfinding**.
 | Maximum jump (tiles) | Server | 4 | 1 to 4 | Tallest ledge an enemy may plan to jump up. |
 | Show path debug overlay | Client | Off | On/Off | Draws active routes and waypoints in the world. |
 
-### Screenshots
+## Compatibility
+
+Works with tModLoader for Terraria 1.4.4 in single player and multiplayer. Install the mod on the host and on clients, because steering runs on both sides. The mod does not edit world tiles or save data, and it leaves enemy stats, damage and loot unchanged.
+
+## Screenshots
+
+These captures come from a tModLoader client running the built mod in an isolated test arena. A scratch-only helper mod placed the arena and spawned the zombie; the path came from the mod's own planner and steering, with the path debug overlay turned on in the client config.
 
 ![A zombie at the wall before the route starts](docs/screenshots/arena.png)
 
+The zombie starts on the ground beside the wall, with the player on the bridge above.
+
 ![A zombie routed around the wall with the path debug overlay](docs/screenshots/route.png)
+
+The debug overlay shows the planned route away from the wall, up the floating steps and across the bridge.
 
 ![The zombie climbing the floating steps toward the bridge](docs/screenshots/climbing.png)
 
+The zombie follows the waypoints up the floating steps.
+
 ![The zombie reaches the player on the bridge](docs/screenshots/arrived.png)
 
-The captures come from a real tModLoader client running the built mod in an isolated test arena. A scratch-only helper mod placed the arena and spawned the zombie; the path came from the mod's own planner and steering, with the path debug overlay turned on in the client config.
+The zombie reaches the player on the bridge and the route ends.
 
-## How it works
+## Development
 
-- `Common/PathGrid.cs` and `Common/GridPathfinder.cs` contain the pure tile grid and A* planner over stand cells (feet tiles).
-- `Common/StuckTracker.cs`, `Common/PathSteering.cs` and `Common/NavigatorState.cs` contain the pure stuck detection, jump and waypoint rules.
-- `Common/EnemyPathfindingSystem.cs` samples world tiles, holds per-enemy route state, applies steering after vanilla AI in `GlobalNPC.PostAI` and draws the optional debug overlay. `Common/EnemyPathfindingConfig.cs` and `Common/EnemyPathfindingClientConfig.cs` hold the configs.
-
-## Tests
-
-`tests/` compiles the pure logic files on their own and needs no tModLoader install:
+`tests/` compiles the pure logic files without tModLoader:
 
 ```bash
 dotnet run --project tests
 ```
 
-`bash scripts/gate.sh` also builds and packages the `.tmod` locally when tModLoader is installed. GitHub Actions has no tModLoader install, so CI runs the format check and 85 pure logic checks, actionlint, zizmor and gitleaks; packaging runs through the gate locally.
+`scripts/gate.sh` also runs the whitespace format check, builds the mod with tModLoader into `.tml-save` and packages `dist/enemy-pathfinding.tmod`. It fails when tModLoader is missing; set `TML_DIR` if tModLoader is not in the default Steam folder. `scripts/smoke.sh` starts a headless server on a fresh world, runs the mod's load checks and stops the server.
 
-More store copy and screenshot links are in [docs/curseforge.md](docs/curseforge.md).
+The pure planner and rules live in `EnemyPathfinding/Common/` and compile without tModLoader. `EnemyPathfinding/Common/EnemyPathfindingSystem.cs` samples world tiles, holds per-enemy route state, applies steering after vanilla AI in `GlobalNPC.PostAI` and draws the optional debug overlay. `EnemyPathfinding/Common/EnemyRules.cs` decides which enemies are eligible.
 
-[Contributing](https://github.com/cjber/.github/blob/main/CONTRIBUTING.md) · [Security](https://github.com/cjber/.github/blob/main/SECURITY.md)
+See [CONTRIBUTING](https://github.com/cjber/.github/blob/main/CONTRIBUTING.md) and [SECURITY](https://github.com/cjber/.github/blob/main/SECURITY.md). Licensed under [MIT](LICENSE).
