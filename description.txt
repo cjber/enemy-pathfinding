@@ -1,0 +1,1 @@
+Gives stuck hostile ground enemies (fighter AI: zombies, skeletons and similar) tile-based pathfinding so they walk around walls, cliffs and pits to reach the player instead of pushing into obstacles.
