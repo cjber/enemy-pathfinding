@@ -62,9 +62,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
         Slot slot = slots[slotIndex];
         slot.State.Tick();
 
-        EnemyPathfindingConfig config = EnemyPathfindingConfig.Instance;
-        bool enabled = config?.Enabled ?? true;
-        if (!enabled || !IsEligible(npc))
+        EnemyPathfindingConfig config = ModContent.GetInstance<EnemyPathfindingConfig>();
+        if (!config.Enabled || !IsEligible(npc))
         {
             ResetSlot(slot);
             return;
@@ -87,7 +86,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         float dx = player.Center.X - npc.Center.X;
         float dy = player.Center.Y - npc.Center.Y;
         float distance = MathF.Sqrt(dx * dx + dy * dy);
-        int rangeTiles = config?.SearchRangeTiles ?? 60;
+        int rangeTiles = config.SearchRangeTiles;
         float rangePixels = rangeTiles * PathSteering.TileSize;
         bool pursuing = distance <= rangePixels && MathF.Abs(dx) <= rangePixels;
 
@@ -115,7 +114,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             if (!stuck || slot.State.CooldownTicks > 0)
                 return;
 
-            if (TryBuildPath(npc, player, rangeTiles, out List<TilePoint> path, out TilePoint goal))
+            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, out List<TilePoint> path, out TilePoint goal))
             {
                 if (path.Count >= 2)
                 {
@@ -239,17 +238,20 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
     private static bool IsEligible(NPC npc)
     {
-        if (!npc.active || npc.life <= 0)
+        if (npc.dontTakeDamage)
             return false;
-        if (npc.friendly || npc.townNPC || npc.boss || npc.CountsAsACritter)
-            return false;
-        if (npc.noGravity || npc.noTileCollide)
-            return false;
-        if (npc.aiStyle != NPCAIStyleID.Fighter)
-            return false;
-        if (npc.confused || npc.wet || npc.dontTakeDamage)
-            return false;
-        return true;
+        return EnemyRules.IsEligible(
+            npc.active,
+            npc.life,
+            npc.friendly,
+            npc.townNPC,
+            npc.boss,
+            npc.CountsAsACritter,
+            npc.noGravity,
+            npc.noTileCollide,
+            npc.aiStyle,
+            npc.confused,
+            npc.wet || npc.lavaWet || npc.honeyWet);
     }
 
     private static bool PlayerMovedOffGoal(TilePoint goal, Player player)
@@ -259,7 +261,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return Math.Abs(playerTileX - goal.X) > 6 || Math.Abs(playerFeetTileY - goal.Y) > 6;
     }
 
-    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, out List<TilePoint> path, out TilePoint goalStand)
+    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, out List<TilePoint> path, out TilePoint goalStand)
     {
         path = new List<TilePoint>();
         goalStand = default;
@@ -303,7 +305,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (!GridPathfinder.TryFindStand(grid, playerTileX, playerFeetTileY, playerBodyHeight, 8, out TilePoint goal))
             return false;
 
-        int maxJump = Math.Clamp(EnemyPathfindingConfig.Instance?.MaxJumpTiles ?? 4, 1, 4);
+        int maxJump = Math.Clamp(maxJumpTiles, 1, 4);
         var settings = new PathSettings(bodyHeight, maxJump, 18, 1, 1, 3500);
         List<TilePoint> found = GridPathfinder.FindPath(grid, startStand, goal, settings);
         if (found.Count == 0)
@@ -331,8 +333,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (Main.dedServ || Main.gameMenu)
             return;
 
-        EnemyPathfindingClientConfig config = EnemyPathfindingClientConfig.Instance;
-        if (config == null || !config.ShowPathDebug)
+        EnemyPathfindingClientConfig config = ModContent.GetInstance<EnemyPathfindingClientConfig>();
+        if (!config.ShowPathDebug)
             return;
 
         Texture2D pixel = TextureAssets.MagicPixel.Value;

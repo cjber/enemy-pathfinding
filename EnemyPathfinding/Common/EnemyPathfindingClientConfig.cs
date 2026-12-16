@@ -5,8 +5,6 @@ namespace EnemyPathfinding.Common;
 
 public class EnemyPathfindingClientConfig : ModConfig
 {
-    public static EnemyPathfindingClientConfig Instance;
-
     public override ConfigScope Mode => ConfigScope.ClientSide;
 
     [DefaultValue(false)]

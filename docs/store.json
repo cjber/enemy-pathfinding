@@ -1,0 +1,6 @@
+{
+  "name": "Enemy Pathfinding",
+  "summary": "Routes stuck hostile ground enemies around walls, cliffs and pits to reach the player.",
+  "categories": ["Gameplay", "Utility"],
+  "game_versions": ["1.4.4"]
+}

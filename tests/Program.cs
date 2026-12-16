@@ -356,6 +356,40 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("single point path starts at index zero", single.Active && single.WaypointIndex == 0 && single.CurrentWaypoint == new TilePoint(4, 4));
 }
 
+// ---------- EnemyRules ----------
+
+{
+    bool Eligible(
+        bool active = true,
+        int life = 100,
+        bool friendly = false,
+        bool townNpc = false,
+        bool boss = false,
+        bool critter = false,
+        bool noGravity = false,
+        bool noTileCollide = false,
+        int aiStyle = EnemyRules.FighterAiStyle,
+        bool confused = false,
+        bool inLiquid = false)
+    {
+        return EnemyRules.IsEligible(
+            active, life, friendly, townNpc, boss, critter, noGravity, noTileCollide, aiStyle, confused, inLiquid);
+    }
+
+    Check("fighter ground enemy is eligible", Eligible());
+    Check("inactive enemy is skipped", !Eligible(active: false));
+    Check("dead enemy is skipped", !Eligible(life: 0));
+    Check("friendly NPC is skipped", !Eligible(friendly: true));
+    Check("town NPC is skipped", !Eligible(townNpc: true));
+    Check("boss is skipped", !Eligible(boss: true));
+    Check("critter is skipped", !Eligible(critter: true));
+    Check("flying enemy is skipped", !Eligible(noGravity: true));
+    Check("no-collision enemy is skipped", !Eligible(noTileCollide: true));
+    Check("custom non-fighter AI is skipped", !Eligible(aiStyle: 1));
+    Check("confused enemy is skipped", !Eligible(confused: true));
+    Check("enemy in liquid is skipped", !Eligible(inLiquid: true));
+}
+
 Console.WriteLine();
 Console.WriteLine(failures == 0 ? $"All {passes} checks passed." : $"{failures} check(s) failed, {passes} passed.");
 return failures == 0 ? 0 : 1;
