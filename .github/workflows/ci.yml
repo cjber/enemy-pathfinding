@@ -1,0 +1,59 @@
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  tests:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore tests/EnemyPathfinding.Tests.csproj
+      - run: dotnet format tests/EnemyPathfinding.Tests.csproj --verify-no-changes --no-restore
+      - run: dotnet format whitespace . --folder --verify-no-changes
+      - run: dotnet build tests/EnemyPathfinding.Tests.csproj -c Release --no-restore
+      - run: dotnet run --project tests/EnemyPathfinding.Tests.csproj -c Release --no-build
+
+  workflows:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uvx --from actionlint-py==1.7.12.25 actionlint
+      - run: uvx zizmor==1.33.1 --offline .github
+
+  secrets:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan history
+        working-directory: ${{ runner.temp }}
+        env:
+          ARCHIVE_HASH: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "$ARCHIVE_HASH  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          tar xf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"

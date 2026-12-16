@@ -1,0 +1,361 @@
+using EnemyPathfinding.Common;
+
+int failures = 0;
+int passes = 0;
+
+void Check(string name, bool condition)
+{
+    if (condition)
+    {
+        passes++;
+        Console.WriteLine($"PASS {name}");
+        return;
+    }
+
+    failures++;
+    Console.WriteLine($"FAIL {name}");
+}
+
+PathGrid FlatGrid(int width = 30, int height = 25, int floorY = 20)
+{
+    var grid = new PathGrid(0, 0, width, height);
+    for (int x = 0; x < width; x++)
+        grid.Set(x, floorY, TileKind.Solid);
+    return grid;
+}
+
+void FillColumn(PathGrid grid, int x, int topY, int bottomY, TileKind kind = TileKind.Solid)
+{
+    for (int y = topY; y <= bottomY; y++)
+        grid.Set(x, y, kind);
+}
+
+bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
+{
+    if (path.Count == 0)
+        return false;
+    foreach (TilePoint point in path)
+    {
+        if (!grid.IsStand(point.X, point.Y, bodyHeight))
+            return false;
+    }
+    for (int i = 1; i < path.Count; i++)
+    {
+        TilePoint a = path[i - 1];
+        TilePoint b = path[i];
+        if (Math.Abs(a.X - b.X) != 1)
+            return false;
+    }
+    return true;
+}
+
+// ---------- PathGrid ----------
+
+{
+    var grid = new PathGrid(10, 20, 4, 3);
+    Check("grid out of bounds reads solid", grid.Get(9, 20) == TileKind.Solid && grid.Get(14, 20) == TileKind.Solid && grid.Get(10, 23) == TileKind.Solid);
+    grid.Set(11, 21, TileKind.Platform);
+    Check("grid stores platform", grid.Get(11, 21) == TileKind.Platform);
+    Check("platform is floor but not body blocker", grid.IsFloor(11, 21) && !grid.BlocksBody(11, 21));
+    grid.Set(12, 22, TileKind.Solid);
+    grid.Set(12, 20, TileKind.Solid);
+    Check("solid blocks body", grid.BlocksBody(12, 22));
+    Check("stand needs floor and body room", grid.IsStand(12, 21, 1) && !grid.IsStand(12, 21, 2));
+    Check("body height checks ceiling cells", grid.IsStand(13, 22, 1) && !grid.IsStand(12, 23, 3));
+    bool threw = false;
+    try
+    {
+        _ = new PathGrid(0, 0, 0, 5);
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        threw = true;
+    }
+    Check("grid rejects zero width", threw);
+}
+
+// ---------- Straight walking ----------
+
+{
+    PathGrid grid = FlatGrid();
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 3, MaxFall: 18, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(3, 19);
+    var goal = new TilePoint(10, 19);
+    List<TilePoint> path = GridPathfinder.FindPath(grid, start, goal, settings);
+    Check("straight path reaches goal", path.Count == 8 && path[0] == start && path[^1] == goal);
+    Check("straight path stays on floor", path.TrueForAll(p => p.Y == 19) && PathIsValid(grid, path, 3));
+    Check("straight path is monotonic", path.TrueForAll(p => p.X >= 3 && p.X <= 10));
+
+    var radiusSettings = settings with { GoalRadiusX = 1 };
+    List<TilePoint> radiusPath = GridPathfinder.FindPath(grid, start, goal, radiusSettings);
+    Check("goal radius accepts nearby stand cell", radiusPath.Count == 7 && radiusPath[^1] == new TilePoint(9, 19));
+
+    var leftGoal = new TilePoint(1, 19);
+    List<TilePoint> leftPath = GridPathfinder.FindPath(grid, start, leftGoal, settings);
+    Check("path walks left", leftPath.Count == 3 && leftPath[^1] == leftGoal && leftPath[1].X == 2);
+}
+
+// ---------- Start and goal validation ----------
+
+{
+    PathGrid grid = FlatGrid();
+    var settings = new PathSettings();
+    Check("start inside solid returns empty", GridPathfinder.FindPath(grid, new TilePoint(3, 20), new TilePoint(10, 19), settings).Count == 0);
+    Check("floating start is not a stand cell", !GridPathfinder.FindPath(grid, new TilePoint(3, 17), new TilePoint(10, 19), settings).Any());
+    Check("invalid settings return empty", GridPathfinder.FindPath(grid, new TilePoint(3, 19), new TilePoint(10, 19), settings with { BodyHeight = 0 }).Count == 0);
+}
+
+// ---------- Detour around a wall via floating steps and bridge ----------
+
+{
+    const int width = 30;
+    const int height = 26;
+    const int groundY = 22;
+    var grid = new PathGrid(0, 0, width, height);
+    for (int x = 0; x < width; x++)
+        grid.Set(x, groundY, TileKind.Solid);
+
+    // Floating bridge deck at stand height 9 (floor row y=10), connected to the wall top.
+    for (int x = 6; x <= 20; x++)
+        grid.Set(x, 10, TileKind.Solid);
+
+    // Wall under the bridge blocking the direct ground route (x=10..11, y=11..21).
+    for (int x = 10; x <= 11; x++)
+        FillColumn(grid, x, 11, 21);
+
+    // Floating steps up to the bridge from the left, rising 4 tiles each.
+    grid.Set(4, 18, TileKind.Solid);
+    grid.Set(5, 14, TileKind.Solid);
+
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 4, MaxFall: 18, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(8, 21);
+    var goal = new TilePoint(14, 9);
+    List<TilePoint> path = GridPathfinder.FindPath(grid, start, goal, settings);
+
+    Check("detour path exists", path.Count > 0);
+    Check("detour path starts and ends correctly", path.Count > 0 && path[0] == start && path[^1] == goal);
+    Check("detour path is valid", PathIsValid(grid, path, 3));
+    Check("detour moves away from player first", path.Count > 1 && path[1] == new TilePoint(7, 21));
+    Check("detour walks left under the bridge to the step base", path.Exists(p => p == new TilePoint(5, 21)) && path.IndexOf(new TilePoint(5, 21)) < path.IndexOf(new TilePoint(4, 17)));
+    Check("detour climbs the floating steps", path.Exists(p => p == new TilePoint(4, 17)) && path.Exists(p => p == new TilePoint(5, 13)) && path.Exists(p => p == new TilePoint(6, 9)));
+    Check("detour crosses the bridge over the wall", path.Exists(p => p == new TilePoint(10, 9)) && path.Exists(p => p == new TilePoint(11, 9)) && path.Exists(p => p == new TilePoint(14, 9)));
+    Check("detour passes under the bridge on the ground first", path.IndexOf(new TilePoint(8, 21)) < path.IndexOf(new TilePoint(8, 9)));
+    Check("detour never cuts through obstacle", path.TrueForAll(p => !grid.BlocksBody(p.X, p.Y)));
+
+    List<TilePoint> shortJump = GridPathfinder.FindPath(grid, start, goal, settings with { MaxJump = 3 });
+    Check("steps higher than MaxJump are unreachable", shortJump.Count == 0);
+
+    List<TilePoint> tinyBudget = GridPathfinder.FindPath(grid, start, goal, settings with { MaxNodes = 5 });
+    Check("node budget limits search", tinyBudget.Count == 0);
+}
+
+// ---------- Jump limits ----------
+
+{
+    var grid = new PathGrid(0, 0, 12, 16);
+    for (int x = 0; x < 12; x++)
+        grid.Set(x, 14, TileKind.Solid);
+    // Ledge 3 tiles high at x=8..11 (stand y=10), ground stands y=13.
+    for (int x = 8; x < 12; x++)
+        FillColumn(grid, x, 11, 13);
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 3, MaxFall: 6, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(4, 13);
+    var goal = new TilePoint(9, 10);
+    List<TilePoint> path = GridPathfinder.FindPath(grid, start, goal, settings);
+    Check("jump up a 3 tile ledge allowed", path.Count > 0 && path[^1] == goal && path.Exists(p => p == new TilePoint(7, 13)) && path.Exists(p => p == new TilePoint(8, 10)));
+    Check("jump path is valid", PathIsValid(grid, path, 3));
+
+    List<TilePoint> shortJump = GridPathfinder.FindPath(grid, start, goal, settings with { MaxJump = 2 });
+    Check("jump up a 3 tile ledge rejected when MaxJump is 2", shortJump.Count == 0);
+}
+
+// ---------- Dropping down a ledge ----------
+
+{
+    var grid = new PathGrid(0, 0, 16, 22);
+    for (int x = 0; x <= 5; x++)
+        FillColumn(grid, x, 10, 19);
+    for (int x = 6; x < 16; x++)
+        grid.Set(x, 20, TileKind.Solid);
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 3, MaxFall: 12, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(3, 9);
+    var goal = new TilePoint(10, 19);
+    List<TilePoint> path = GridPathfinder.FindPath(grid, start, goal, settings);
+    Check("drop path reaches lower ground", path.Count > 0 && path[^1] == goal);
+    Check("drop path falls off the ledge at x=6", path.Exists(p => p == new TilePoint(6, 19)));
+    Check("drop path is valid", PathIsValid(grid, path, 3));
+
+    List<TilePoint> tooFar = GridPathfinder.FindPath(grid, start, goal, settings with { MaxFall = 3 });
+    Check("drop deeper than MaxFall rejected", tooFar.Count == 0);
+}
+
+// ---------- Body clearance ----------
+
+{
+    var grid = FlatGrid();
+    FillColumn(grid, 5, 10, 17);
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 3, MaxFall: 6, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(2, 19);
+    var goal = new TilePoint(8, 19);
+    Check("tall enemy cannot pass a 2 tile opening", GridPathfinder.FindPath(grid, start, goal, settings).Count == 0);
+    List<TilePoint> shorter = GridPathfinder.FindPath(grid, start, goal, settings with { BodyHeight = 2 });
+    Check("short enemy passes a 2 tile opening", shorter.Count == 7 && shorter[^1] == goal);
+}
+
+// ---------- Platforms ----------
+
+{
+    var grid = new PathGrid(0, 0, 14, 24);
+    for (int x = 0; x < 14; x++)
+    {
+        if (x >= 5 && x <= 8)
+            grid.Set(x, 20, TileKind.Platform);
+        else
+            grid.Set(x, 20, TileKind.Solid);
+    }
+    var settings = new PathSettings(BodyHeight: 3, MaxJump: 3, MaxFall: 6, GoalRadiusX: 0, GoalRadiusY: 0);
+    var start = new TilePoint(2, 19);
+    var goal = new TilePoint(11, 19);
+    List<TilePoint> path = GridPathfinder.FindPath(grid, start, goal, settings);
+    Check("enemy walks across platforms", path.Count == 10 && path[^1] == goal);
+
+    var highGrid = FlatGrid();
+    highGrid.Set(5, 18, TileKind.Platform);
+    Check("platform does not block a body", highGrid.IsStand(5, 19, 3));
+}
+
+// ---------- TryFindStand ----------
+
+{
+    PathGrid grid = FlatGrid();
+    Check("finds floor below airborne feet", GridPathfinder.TryFindStand(grid, 7, 16, 3, 5, out TilePoint stand) && stand == new TilePoint(7, 19));
+    Check("no stand when floor is out of drop range", !GridPathfinder.TryFindStand(grid, 7, 16, 3, 2, out _));
+    grid.Set(7, 16, TileKind.Solid);
+    Check("solid tile stops the downward scan", !GridPathfinder.TryFindStand(grid, 7, 16, 3, 5, out _));
+}
+
+// ---------- StuckTracker ----------
+
+{
+    var tracker = new StuckTracker();
+    Check("fresh tracker does not trigger", !tracker.Observe(true, true, true, 100f));
+    bool triggered = false;
+    for (int i = 0; i < 29; i++)
+        triggered |= tracker.Observe(true, true, true, 100f);
+    Check("stuck tracker waits for 30 no progress ticks", !triggered && tracker.NoProgressTicks == 29);
+    Check("stuck tracker triggers at 30 no progress ticks", tracker.Observe(true, true, true, 100f) && tracker.NoProgressTicks == StuckTracker.ActivationTicks);
+}
+
+{
+    var tracker = new StuckTracker();
+    bool triggered = false;
+    for (int i = 0; i < 60; i++)
+        triggered |= tracker.Observe(true, true, true, 100f - i * 5f);
+    Check("stuck tracker reset by progress", !triggered);
+}
+
+{
+    var tracker = new StuckTracker();
+    bool triggered = false;
+    for (int i = 0; i < 50; i++)
+        triggered |= tracker.Observe(true, true, false, 100f);
+    Check("not blocked never triggers stuck", !triggered && tracker.NoProgressTicks >= StuckTracker.ActivationTicks);
+    Check("becoming blocked after stalled window triggers", tracker.Observe(true, true, true, 100f));
+}
+
+{
+    var tracker = new StuckTracker();
+    bool triggered = false;
+    for (int i = 0; i < 45; i++)
+        triggered |= tracker.Observe(true, false, true, 100f);
+    Check("airborne enemy does not activate", !triggered && tracker.NoProgressTicks >= StuckTracker.ActivationTicks);
+    Check("landing after stalled window activates", tracker.Observe(true, true, true, 100f));
+}
+
+{
+    var tracker = new StuckTracker();
+    for (int i = 0; i < 20; i++)
+        tracker.Observe(true, true, true, 100f);
+    Check("not pursuing resets the tracker", !tracker.Observe(false, true, true, 100f) && tracker.NoProgressTicks == 0 && float.IsPositiveInfinity(tracker.BestDistance));
+    tracker.Observe(true, true, true, 100f);
+    Check("fresh baseline does not count as no progress", tracker.NoProgressTicks == 0 && tracker.BestDistance == 100f);
+    tracker.Observe(true, true, true, 100f);
+    tracker.Observe(true, true, true, 100f);
+    Check("no progress accumulates after baseline", tracker.NoProgressTicks == 2);
+    tracker.ResetProgress();
+    Check("reset progress clears accumulated ticks", tracker.NoProgressTicks == 0 && float.IsPositiveInfinity(tracker.BestDistance) && !tracker.Observe(true, true, true, 100f));
+}
+
+// ---------- PathSteering ----------
+
+{
+    Check("waypoint center x", PathSteering.WaypointCenterX(new TilePoint(3, 5)) == 56f);
+    Check("waypoint feet y", PathSteering.WaypointFeetY(new TilePoint(3, 5)) == 96f);
+    Check("direction deadzone", PathSteering.DirectionTo(100f, 102f) == 0);
+    Check("direction right", PathSteering.DirectionTo(100f, 103f) == 1);
+    Check("direction left", PathSteering.DirectionTo(100f, 97f) == -1);
+
+    Check("rise level", PathSteering.RiseTiles(96f, new TilePoint(3, 5)) == 0);
+    Check("rise one tile", PathSteering.RiseTiles(96f, new TilePoint(3, 4)) == 1);
+    Check("rise three tiles", PathSteering.RiseTiles(96f, new TilePoint(3, 2)) == 3);
+    Check("rise below", PathSteering.RiseTiles(96f, new TilePoint(3, 8)) == 0);
+    Check("rise ignores small float noise", PathSteering.RiseTiles(94f, new TilePoint(3, 4)) == 1);
+
+    Check("reached waypoint tolerance", PathSteering.ReachedWaypoint(56f, 96f, new TilePoint(3, 5)));
+    Check("waypoint horizontally too far", !PathSteering.ReachedWaypoint(63f, 96f, new TilePoint(3, 5)));
+    Check("waypoint vertically too far", !PathSteering.ReachedWaypoint(56f, 109f, new TilePoint(3, 5)));
+    Check("waypoint vertical tolerance", PathSteering.ReachedWaypoint(56f, 84f, new TilePoint(3, 5)));
+
+    var up = new TilePoint(4, 4);
+    Check("does not jump in the air", !PathSteering.ShouldJump(false, false, 56f, 96f, up, 0.4f));
+    Check("jumps when waypoint is above", PathSteering.ShouldJump(true, false, 56f, 96f, up, 0.4f));
+    var level = new TilePoint(4, 5);
+    Check("does not jump on level ground", !PathSteering.ShouldJump(true, false, 56f, 96f, level, 0.4f));
+    Check("jumps when blocked on level ground", PathSteering.ShouldJump(true, true, 56f, 96f, level, 0.4f));
+    Check("does not jump when already at waypoint", !PathSteering.ShouldJump(true, true, 72f, 96f, level, 0.4f));
+
+    float jump1 = PathSteering.JumpVelocity(1, 0.4f);
+    float jump2 = PathSteering.JumpVelocity(2, 0.4f);
+    float jump3 = PathSteering.JumpVelocity(3, 0.4f);
+    Check("jump velocity grows with rise", jump1 > 4f && jump2 > jump1 && jump3 > jump2);
+    Check("jump velocity clears planned height", jump3 * jump3 / (2f * 0.4f) >= 3f * 16f && jump1 * jump1 / (2f * 0.4f) >= 16f);
+    Check("jump velocity clamps", PathSteering.JumpVelocity(0, 0.4f) == jump1 && PathSteering.JumpVelocity(10, 0.4f) <= 8.5f);
+    Check("jump velocity handles zero gravity", PathSteering.JumpVelocity(2, 0f) == PathSteering.JumpVelocity(2, 0.4f));
+}
+
+// ---------- NavigatorState ----------
+
+{
+    var state = new NavigatorState();
+    var points = new List<TilePoint> { new(1, 5), new(2, 5), new(3, 4) };
+    state.SetPath(points, points[2]);
+    Check("state starts on second waypoint", state.Active && state.WaypointIndex == 1 && state.CurrentWaypoint == new TilePoint(2, 5) && state.Goal == new TilePoint(3, 4));
+    state.Tick();
+    Check("path age advances while active", state.PathAgeTicks == 1);
+    Check("advance moves to last waypoint", state.Advance() && state.WaypointIndex == 2 && state.CurrentWaypoint == new TilePoint(3, 4));
+    Check("advancing past the end clears path", !state.Advance() && !state.Active && state.Path.Count == 0);
+
+    state.SetPath(points, points[2]);
+    state.ClearPath(45);
+    Check("clear path sets cooldown", !state.Active && state.CooldownTicks == 45);
+    state.Tick();
+    Check("cooldown ticks down", state.CooldownTicks == 44);
+    for (int i = 0; i < 60; i++)
+        state.Tick();
+    Check("cooldown reaches zero", state.CooldownTicks == 0);
+
+    state.SetPath(points, points[2]);
+    state.ClearPath(10);
+    state.ClearPath(3);
+    Check("shorter cooldown does not replace longer", state.CooldownTicks == 10);
+    state.Reset();
+    Check("reset clears everything", !state.Active && state.CooldownTicks == 0 && state.PathAgeTicks == 0 && state.Path.Count == 0);
+
+    var single = new NavigatorState();
+    single.SetPath(new List<TilePoint> { new(4, 4) }, new TilePoint(4, 4));
+    Check("single point path starts at index zero", single.Active && single.WaypointIndex == 0 && single.CurrentWaypoint == new TilePoint(4, 4));
+}
+
+Console.WriteLine();
+Console.WriteLine(failures == 0 ? $"All {passes} checks passed." : $"{failures} check(s) failed, {passes} passed.");
+return failures == 0 ? 0 : 1;

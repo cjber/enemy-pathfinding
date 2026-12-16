@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Common/PathGrid.cs" Link="PathGrid.cs" />
+    <Compile Include="../Common/GridPathfinder.cs" Link="GridPathfinder.cs" />
+    <Compile Include="../Common/StuckTracker.cs" Link="StuckTracker.cs" />
+    <Compile Include="../Common/PathSteering.cs" Link="PathSteering.cs" />
+    <Compile Include="../Common/NavigatorState.cs" Link="NavigatorState.cs" />
+  </ItemGroup>
+</Project>
