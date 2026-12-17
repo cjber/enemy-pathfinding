@@ -1,5 +1,5 @@
 author = cjber
-version = 1.1.0
+version = 1.2.0
 displayName = Enemy Pathfinding
 homepage = https://github.com/cjber/enemy-pathfinding
 buildIgnore = .git/**, .github/**, docs/**, media/**, scripts/**, tests/**, dist/**, *.md, LICENSE
