@@ -1,0 +1,30 @@
+name: Visual proof
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # A player-visible change needs fresh captures of this build, each passed against the mod look standard
+  # (cjber/mods game-mod look.md) by a named reviewer and recorded in .visual-proof.json. No label skips it.
+  visual-proof:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: cjber/forever-core/.github/actions/mod-visual-proof@375ff7c628948891de5e3ff67de3a228fd1d7d53 # main
+        with:
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
