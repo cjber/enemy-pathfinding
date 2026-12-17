@@ -33,11 +33,16 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         "house-route.png",
         "house-stuck.png",
+        "lead-bloodmoon-house.png",
+        "lead-tower-house.png",
     };
+
+    // Shots taken by default; the lead candidates only run when CAPTURE_ONLY names them.
+    const int DefaultShots = 2;
 
     // Share of the frame height above the ground line, which leaves only a few daylit tiles below it.
     const float GroundLine = 0.86f;
-    const int ShotTimeout = 3600;
+    const int ShotTimeout = 2400;
 
     // House interior spans x 0..HouseWidth-1; floors are FloorHeight tiles tall.
     const int HouseWidth = 16;
@@ -48,6 +53,10 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     string captureDir = "";
     int shotIndex = -1;
     int savedCount;
+    readonly List<int> order = new();
+    int storeys = 2;
+    bool night;
+    bool anyRouted;
     int timer;
     bool waitingForSave;
     int stuckTicks;
@@ -73,6 +82,21 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         if (string.IsNullOrEmpty(captureDir))
             captureDir = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots");
         Directory.CreateDirectory(captureDir);
+        string only = Environment.GetEnvironmentVariable("CAPTURE_ONLY");
+        if (string.IsNullOrEmpty(only))
+        {
+            for (int i = 0; i < DefaultShots; i++) order.Add(i);
+        }
+        else
+        {
+            foreach (string name in only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                int index = Array.IndexOf(ShotFiles, name.EndsWith(".png") ? name : name + ".png");
+                if (index < 0)
+                    throw new ArgumentException($"CAPTURE_ONLY names an unknown shot: {name}");
+                order.Add(index);
+            }
+        }
         Main.OnPostDraw += OnPostDraw;
     }
 
@@ -147,7 +171,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             return;
         if (shotIndex < 0)
         {
-            StartShot(savedCount);
+            StartShot(order[savedCount]);
             return;
         }
         Ambient(player);
@@ -157,13 +181,14 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         bool ready = shotIndex switch
         {
             0 => timer > 20 && HouseReady(),
-            _ => timer > 300 && StuckReady(),
+            1 => timer > 300 && StuckReady(),
+            _ => timer > 20 && LeadReady(),
         };
         if (ready)
         {
             waitingForSave = true;
         }
-        else if (timer > ShotTimeout)
+        else if (timer > ShotTimeout || (night && timer > 1500 && !anyRouted))
         {
             // Save the frame anyway so it can be judged; the run still fails at the end.
             unclear.Add(ShotFiles[shotIndex]);
@@ -190,14 +215,27 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         player.inventory[0].SetDefaults(ItemID.SilverBroadsword);
         player.direction = -1;
         // The route runs in the first shot; the second shows the same house with the mod off.
-        SetFlag(serverConfig, "Enabled", index == 0);
-        SetFlag(clientConfig, "ShowPathDebug", index == 0);
+        SetFlag(serverConfig, "Enabled", index != 1);
+        SetFlag(clientConfig, "ShowPathDebug", index != 1);
+        night = index >= DefaultShots;
+        anyRouted = false;
+        storeys = ShotFiles[index] == "lead-tower-house.png" ? 3 : 2;
         ResetSite();
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
         BuildHouse();
-        Frame(player, 2.6f, 8, 13, FloorHeight);
-        SpawnHostile(-8, NPCID.GoblinPeon);
-        SpawnHostile(-5, NPCID.GoblinPeon);
+        if (night)
+        {
+            Frame(player, storeys == 3 ? 2.2f : 2.7f, 8, 13, FloorHeight * (storeys - 1));
+            SpawnHostile(-6, NPCID.Zombie);
+            SpawnHostile(-13, NPCID.BloodZombie);
+            SpawnHostile(-21, NPCID.Zombie);
+        }
+        else
+        {
+            Frame(player, 2.6f, 8, 13, FloorHeight);
+            SpawnHostile(-8, NPCID.GoblinPeon);
+            SpawnHostile(-5, NPCID.GoblinPeon);
+        }
         WorldGen.RangeFrame(baseX - 12, groundY - 40, baseX + 40, groundY + 14);
         Mod.Logger.Info($"{Prefix} STAGED {ShotFiles[index]}");
     }
@@ -214,18 +252,21 @@ public class EnemyPathfindingCaptureSystem : ModSystem
 
     void Ambient(Player player)
     {
-        Main.dayTime = true;
+        Main.dayTime = !night;
         Main.dayRate = 0.0;
         Main.time = 16200.0;
-        Main.bloodMoon = false;
+        Main.bloodMoon = night;
         Main.eclipse = false;
         Main.pumpkinMoon = false;
         Main.snowMoon = false;
-        // Goblins only keep chasing a player above ground in daylight while their invasion is on.
-        Main.invasionType = InvasionID.GoblinArmy;
-        Main.invasionSize = Main.invasionSizeStart = 1000;
-        Main.invasionDelay = 0;
-        Main.invasionX = Main.spawnTileX;
+        if (!night)
+        {
+            // Goblins only keep chasing a player above ground in daylight while their invasion is on.
+            Main.invasionType = InvasionID.GoblinArmy;
+            Main.invasionSize = Main.invasionSizeStart = 1000;
+            Main.invasionDelay = 0;
+            Main.invasionX = Main.spawnTileX;
+        }
         if (Main.raining)
             Main.StopRain();
         player.statLife = player.statLifeMax2;
@@ -287,6 +328,33 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
         stuckTicks = allBelow ? stuckTicks + 1 : 0;
         return stuckTicks >= 240;
+    }
+
+    /// <summary>
+    /// The lead moment: at least two zombies are routed, one of them already on the stairs or an upper
+    /// floor, and another is still at the door.
+    /// </summary>
+    bool LeadReady()
+    {
+        int routed = 0;
+        bool high = false;
+        bool atDoor = false;
+        foreach (int index in hostiles)
+        {
+            NPC npc = Main.npc[index];
+            if (!npc.active || !InFrame(npc.Center, 10f))
+                continue;
+            float tileX = npc.Center.X / 16f - baseX;
+            if (tileX > -4f && tileX < 4f)
+                atDoor = true;
+            if (!Routed(npc))
+                continue;
+            routed++;
+            anyRouted = true;
+            if (tileX > 1f && tileX < HouseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
+                high = true;
+        }
+        return routed >= 2 && high && atDoor;
     }
 
     void LogHostiles()
@@ -352,60 +420,71 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
     }
 
-    /// <summary>A furnished two-storey wooden house: a doorway and window on the left, stairs of platforms, a bedroom above.</summary>
+    /// <summary>A furnished wooden house of two or three storeys: a door and window on the left, stairs of platforms through holes in each floor.</summary>
     void BuildHouse()
     {
-        int top = FloorHeight * 2 + 1;
+        int top = FloorHeight * storeys + 1;
         int right = HouseWidth;
         // Walls, floors and roof.
         for (int x = -1; x <= right; x++)
         {
             for (int y = 0; y <= top; y++)
             {
-                bool shell = x == -1 || x == right || y == top || y == FloorHeight;
+                bool shell = x == -1 || x == right || y == top || (y % FloorHeight == 0 && y > 0 && y < top);
                 if (shell)
                     Solid(x, y, TileID.WoodBlock);
                 else
                     Wall(x, y, WallID.Wood);
             }
         }
-        for (int step = 0; step < 5; step++)
+        int roofSteps = storeys == 2 ? 5 : 3;
+        for (int step = 0; step < roofSteps; step++)
         {
             for (int x = -2 + step * 2; x <= right + 1 - step * 2; x++)
                 Solid(x, top + 1 + step, TileID.WoodBlock);
         }
-        // The hole in the upper floor sits over the top stair.
-        for (int x = 8; x <= 11; x++)
-            Wipe(baseX + x, groundY - FloorHeight);
-        // Windows let daylight in.
-        for (int y = 3; y <= 4; y++)
-            Solid(right, y, TileID.Glass);
-        for (int y = FloorHeight + 3; y <= FloorHeight + 4; y++)
+        for (int floor = 1; floor < storeys; floor++)
         {
-            Solid(-1, y, TileID.Glass);
-            Solid(right, y, TileID.Glass);
+            int baseRow = (floor - 1) * FloorHeight;
+            bool odd = floor % 2 == 1;
+            // The hole in each floor sits over its top stair.
+            for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
+                Wipe(baseX + x, groundY - floor * FloorHeight);
+            // Stair platforms, each two tiles above the last.
+            for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
+                Solid(x, baseRow + 2, TileID.Platforms);
+            for (int x = odd ? 8 : 1; x <= (odd ? 10 : 3); x++)
+                Solid(x, baseRow + 4, TileID.Platforms);
         }
-        // Stair platforms, each two tiles above the last.
-        for (int x = 3; x <= 5; x++)
-            Solid(x, 2, TileID.Platforms);
-        for (int x = 8; x <= 10; x++)
-            Solid(x, 4, TileID.Platforms);
+        // Windows let light in.
+        for (int floor = 0; floor < storeys; floor++)
+        {
+            for (int y = floor * FloorHeight + 3; y <= floor * FloorHeight + 4; y++)
+            {
+                if (floor > 0)
+                    Solid(-1, y, TileID.Glass);
+                Solid(right, y, TileID.Glass);
+            }
+        }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
-        Wipe(baseX - 1, groundY - 1);
-        Wipe(baseX - 1, groundY - 2);
-        Wipe(baseX - 1, groundY - 3);
+        for (int y = 1; y <= 3; y++)
+            Wipe(baseX - 1, groundY - y);
+        // At night a closed door stands in the doorway: zombies break doors down during a Blood Moon.
+        bool door = night && WorldGen.PlaceDoor(baseX - 1, groundY - 2, TileID.ClosedDoor);
         // Furniture and light.
         bool table = WorldGen.PlaceObject(baseX + 13, groundY - 1, TileID.Tables, true, 0);
         bool chair = WorldGen.PlaceObject(baseX + 11, groundY - 1, TileID.Chairs, true, 0, 0, -1, 1);
         bool bed = WorldGen.PlaceObject(baseX + 2, groundY - FloorHeight - 1, TileID.Beds, true, 0, 0, -1, 1);
-        bool bookcase = WorldGen.PlaceObject(baseX + 6, groundY - FloorHeight - 1, TileID.Bookcases, true, 0);
-        foreach (int x in new[] { 1, 7, 14 })
+        bool bookcase = WorldGen.PlaceObject(baseX + (storeys == 2 ? 6 : 13), groundY - FloorHeight - 1, TileID.Bookcases, true, 0);
+        if (storeys == 3)
+            WorldGen.PlaceObject(baseX + 9, groundY - FloorHeight * 2 - 1, TileID.Beds, true, 0, 0, -1, 1);
+        for (int floor = 0; floor < storeys; floor++)
         {
-            WorldGen.PlaceTile(baseX + x, groundY - 4, TileID.Torches, true);
-            WorldGen.PlaceTile(baseX + x, groundY - FloorHeight - 4, TileID.Torches, true);
+            foreach (int x in new[] { 1, 4, 7, 11, 14 })
+                WorldGen.PlaceTile(baseX + x, groundY - floor * FloorHeight - 4, TileID.Torches, true);
         }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
-        Mod.Logger.Info($"{Prefix} house table={table} chair={chair} bed={bed} bookcase={bookcase}");
+        Mod.Logger.Info($"{Prefix} house door={door} table={table} chair={chair} bed={bed} bookcase={bookcase}");
     }
 
     void SpawnHostile(int tileX, int type)
