@@ -557,7 +557,7 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("a modded fighter type opens doors", EnemyRules.CanPassClosedDoors(5000, false, false));
     Check("a fighter that ignores doors treats them as walls", !EnemyRules.CanPassClosedDoors(47, true, false) && !EnemyRules.CanPassClosedDoors(216, true, false) && !EnemyRules.CanPassClosedDoors(500, true, false));
     Check("a zombie only opens doors in a Blood Moon", !EnemyRules.CanPassClosedDoors(3, false, false) && EnemyRules.CanPassClosedDoors(3, true, false));
-    Check("a Blood Moon zombie stays shut out in the for the worthy seed", !EnemyRules.CanPassClosedDoors(3, true, true));
+    Check("a Blood Moon zombie is still shut out in the for the worthy seed", !EnemyRules.CanPassClosedDoors(3, true, true));
     Check("door ranges are inclusive at both ends", !EnemyRules.CanPassClosedDoors(214, false, false) && !EnemyRules.CanPassClosedDoors(220, false, false) && EnemyRules.CanPassClosedDoors(221, false, false));
 }
 

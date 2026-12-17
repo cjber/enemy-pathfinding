@@ -6,7 +6,7 @@ Routes stuck hostile ground enemies around walls, cliffs and pits so they reach 
 
 A zombie that was blocked by a wall follows the planned route up floating steps and across a bridge to the player.
 
-When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
+When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, route through closed doors that the enemy opens in vanilla, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
 
 ## Usage
 
@@ -18,6 +18,7 @@ When an enemy is grounded, blocked and makes no progress toward the player for 3
    - **Maximum jump (tiles)** (server, 4 by default, 1 to 4)
    - **Maximum drop (tiles)** (server, 18 by default, 4 to 40)
    - **Stuck delay (ticks)** (server, 30 by default, 5 to 120)
+   - **Route plans per tick** (server, 2 by default, 1 to 16)
    - **Avoid liquids** (server, on by default)
    - **Excluded enemies** (server, empty by default)
    - **Show path debug overlay** (client, off by default)
