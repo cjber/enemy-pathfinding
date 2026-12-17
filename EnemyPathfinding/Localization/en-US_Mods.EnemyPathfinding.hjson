@@ -16,6 +16,26 @@ Configs: {
 			Label: Maximum jump (tiles)
 			Tooltip: Tallest ledge an enemy may plan to jump up, in tiles.
 		}
+
+		MaxFallTiles: {
+			Label: Maximum drop (tiles)
+			Tooltip: Deepest ledge an enemy may plan to drop down, in tiles.
+		}
+
+		StuckTicks: {
+			Label: Stuck delay (ticks)
+			Tooltip: How long an enemy must be blocked before it plans a route. 60 ticks is one second.
+		}
+
+		AvoidLiquids: {
+			Label: Avoid liquids
+			Tooltip: Routes enemies around pools of water, lava, honey and shimmer.
+		}
+
+		ExcludedNpcs: {
+			Label: Excluded enemies
+			Tooltip: Enemy types that Enemy Pathfinding will never steer, for example enemies from other mods.
+		}
 	}
 
 	EnemyPathfindingClientConfig: {

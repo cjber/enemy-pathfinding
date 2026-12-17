@@ -4,11 +4,21 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Enemies can now jump across gaps up to three tiles wide and over one-tile obstacles.
+- Enemies now avoid pools of water, lava, honey and shimmer, with an option to turn liquid avoidance off.
+- New server settings for maximum drop height, stuck delay, liquid avoidance and a list of excluded enemy types for compatibility with modded enemies.
+- Failed route plans now wait progressively longer before trying again.
+
 ### Fixed
 
 - The enable toggle, search range, maximum jump and path debug overlay settings now take effect instead of being ignored.
 - The mod configuration screen now shows the setting labels and tooltips instead of blank text.
 - Enemies standing in honey or lava are now left untouched, as intended for all liquids.
+- Enemies standing in shimmer, immortal enemies and enemies that take no damage are now left untouched.
+- Enemies standing on platforms now count as grounded and can plan routes across platforms.
+- Routes are now cleared on world load and when an enemy changes target, and the server now syncs route changes to clients.
 
 ## [1.0.0] - 2026-12-16
 

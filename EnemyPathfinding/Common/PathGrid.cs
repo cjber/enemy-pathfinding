@@ -13,12 +13,13 @@ public enum TileKind : byte
 
 /// <summary>
 /// World-tile-aligned snapshot of the tiles around an enemy. Solid tiles block bodies and floors,
-/// platforms are passable for bodies but can be stood on. Out-of-bounds tiles act as solid so paths
-/// never leave the sampled area.
+/// platforms are passable for bodies but can be stood on, and hazard cells (liquids) are avoided
+/// like solids. Out-of-bounds tiles act as solid so paths never leave the sampled area.
 /// </summary>
 public sealed class PathGrid
 {
     private readonly TileKind[] cells;
+    private readonly bool[] hazards;
 
     public PathGrid(int originX, int originY, int width, int height)
     {
@@ -32,6 +33,7 @@ public sealed class PathGrid
         Width = width;
         Height = height;
         cells = new TileKind[width * height];
+        hazards = new bool[width * height];
     }
 
     public int OriginX { get; }
@@ -60,7 +62,25 @@ public sealed class PathGrid
         cells[localY * Width + localX] = kind;
     }
 
-    public bool BlocksBody(int x, int y) => Get(x, y) == TileKind.Solid;
+    public void SetHazard(int x, int y, bool hazard)
+    {
+        int localX = x - OriginX;
+        int localY = y - OriginY;
+        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
+            return;
+        hazards[localY * Width + localX] = hazard;
+    }
+
+    public bool IsHazard(int x, int y)
+    {
+        int localX = x - OriginX;
+        int localY = y - OriginY;
+        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
+            return false;
+        return hazards[localY * Width + localX];
+    }
+
+    public bool BlocksBody(int x, int y) => Get(x, y) == TileKind.Solid || IsHazard(x, y);
 
     public bool IsFloor(int x, int y)
     {

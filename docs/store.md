@@ -6,7 +6,7 @@ Routes stuck hostile ground enemies around walls, cliffs and pits so they reach 
 
 A zombie that was blocked by a wall follows the planned route up floating steps and across a bridge to the player.
 
-When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump up to 4 tiles high by default, drop off ledges, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies and enemies with custom non-fighter AI keep vanilla behavior.
+When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
 
 ## Usage
 
@@ -16,6 +16,10 @@ When an enemy is grounded, blocked and makes no progress toward the player for 3
    - **Enable enemy pathfinding** (server, on by default)
    - **Search range (tiles)** (server, 60 by default, 16 to 160)
    - **Maximum jump (tiles)** (server, 4 by default, 1 to 4)
+   - **Maximum drop (tiles)** (server, 18 by default, 4 to 40)
+   - **Stuck delay (ticks)** (server, 30 by default, 5 to 120)
+   - **Avoid liquids** (server, on by default)
+   - **Excluded enemies** (server, empty by default)
    - **Show path debug overlay** (client, off by default)
 
 The server settings sync to clients when they join. In multiplayer, install the mod on the host and on clients.
@@ -38,6 +42,6 @@ The zombie reaches the player on the bridge.
 
 ## Compatibility
 
-Built for tModLoader on Terraria 1.4.4. It keeps enemy stats, damage and loot unchanged and does not edit world tiles or save data.
+Built for tModLoader on Terraria 1.4.4. It works with other mods that add enemies; add their enemy types to **Excluded enemies** if their AI should not be steered. It keeps enemy stats, damage and loot unchanged and does not edit world tiles or save data.
 
 Source, issues and release notes: https://github.com/cjber/enemy-pathfinding

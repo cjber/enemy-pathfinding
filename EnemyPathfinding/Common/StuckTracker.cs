@@ -34,9 +34,9 @@ public sealed class StuckTracker
 
     /// <summary>
     /// Advances one tick. Returns true when the enemy is grounded, blocked this tick and has made
-    /// no progress toward the player for <see cref="ActivationTicks"/> ticks.
+    /// no progress toward the player for the requested number of ticks.
     /// </summary>
-    public bool Observe(bool pursuing, bool grounded, bool blocked, float distance)
+    public bool Observe(bool pursuing, bool grounded, bool blocked, float distance, int activationTicks = ActivationTicks)
     {
         if (!pursuing)
         {
@@ -56,6 +56,6 @@ public sealed class StuckTracker
                 NoProgressTicks++;
         }
 
-        return grounded && blocked && NoProgressTicks >= ActivationTicks;
+        return grounded && blocked && NoProgressTicks >= Math.Max(1, activationTicks);
     }
 }
