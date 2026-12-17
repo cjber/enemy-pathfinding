@@ -5,9 +5,9 @@ Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that routes stuck hosti
 [![CI](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml/badge.svg)](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cjber/enemy-pathfinding)](https://github.com/cjber/enemy-pathfinding/releases)
 
-![Goblin peons routing through the door and up platform stairs of a two-storey wooden house, with the green route overlay](docs/screenshots/house-route.png)
+![Zombies routing through the doorway and up platform stairs of a two-storey wooden house, with the green route overlay](docs/screenshots/house-route.png)
 
-Goblin peons break down the front door, walk to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay.
+Zombies walk in through the doorway, go to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay.
 
 ## Install
 
@@ -48,11 +48,11 @@ Works with tModLoader for Terraria 1.4.4 in single player and multiplayer, inclu
 
 ## Screenshots
 
-These captures come from a tModLoader client running the built mod. A test-only helper mod in `tests/capture/` builds the house, spawns the peons and saves the frame; the route comes from the mod's own planner and steering.
+These captures come from a tModLoader client running the built mod. A test-only helper mod in `tests/capture/` builds the house, spawns the zombies and saves the frame; the route comes from the mod's own planner and steering.
 
-![Goblin peons standing under the upper floor of the house with the mod turned off](docs/screenshots/house-stuck.png)
+![Zombies standing under the upper floor of the house with the mod turned off](docs/screenshots/house-stuck.png)
 
-The same house with Enemy Pathfinding turned off: the peons walk in and stay on the ground floor under the player instead of using the stairs.
+The same house with Enemy Pathfinding turned off: the zombies walk in and stay on the ground floor under the player instead of using the stairs.
 
 ## Development
 

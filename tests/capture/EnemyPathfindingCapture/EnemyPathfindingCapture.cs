@@ -196,8 +196,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
         BuildHouse();
         Frame(player, 2.6f, 8, 13, FloorHeight);
-        SpawnHostile(-8, NPCID.GoblinPeon);
-        SpawnHostile(-5, NPCID.GoblinPeon);
+        SpawnHostile(-8, NPCID.Zombie);
+        SpawnHostile(-5, NPCID.Zombie);
         WorldGen.RangeFrame(baseX - 12, groundY - 40, baseX + 40, groundY + 14);
         Mod.Logger.Info($"{Prefix} STAGED {ShotFiles[index]}");
     }
@@ -249,7 +249,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
 
     // Readiness: each shot waits for the moment that shows its point, with a looser fallback.
 
-    /// <summary>A routed peon has come through the door and is on the stairs or the upper floor.</summary>
+    /// <summary>A routed zombie has come through the doorway and is on the stairs or the upper floor.</summary>
     bool HouseReady()
     {
         foreach (int index in hostiles)
@@ -265,8 +265,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     }
 
     /// <summary>
-    /// With the mod off, every peon has come in, stands on the ground floor under the upper floor and
-    /// has stayed there for a while. A peon that gets upstairs fails the run: the shot would be untrue.
+    /// With the mod off, every zombie has come in, stands on the ground floor under the upper floor and
+    /// has stayed there for a while. A zombie that gets upstairs fails the run: the shot would be untrue.
     /// </summary>
     bool StuckReady()
     {
@@ -276,7 +276,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             NPC npc = Main.npc[index];
             float tileX = npc.Center.X / 16f - baseX;
             if (npc.active && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
-                Fail($"{ShotFiles[shotIndex]}: a peon reached the upper floor without the mod");
+                Fail($"{ShotFiles[shotIndex]}: a zombie reached the upper floor without the mod");
             if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= HouseWidth)
                 allBelow = false;
         }
@@ -347,7 +347,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
     }
 
-    /// <summary>A furnished two-storey wooden house: door and window on the left, stairs of platforms, a bedroom above.</summary>
+    /// <summary>A furnished two-storey wooden house: a doorway and window on the left, stairs of platforms, a bedroom above.</summary>
     void BuildHouse()
     {
         int top = FloorHeight * 2 + 1;
@@ -386,11 +386,9 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         for (int x = 8; x <= 10; x++)
             Solid(x, 4, TileID.Platforms);
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
-        // The door goes in after framing so it finds its solid neighbours.
         Wipe(baseX - 1, groundY - 1);
         Wipe(baseX - 1, groundY - 2);
         Wipe(baseX - 1, groundY - 3);
-        bool door = WorldGen.PlaceDoor(baseX - 1, groundY - 2, TileID.ClosedDoor);
         // Furniture and light.
         bool table = WorldGen.PlaceObject(baseX + 13, groundY - 1, TileID.Tables, true, 0);
         bool chair = WorldGen.PlaceObject(baseX + 11, groundY - 1, TileID.Chairs, true, 0, 0, -1, 1);
@@ -402,7 +400,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             WorldGen.PlaceTile(baseX + x, groundY - FloorHeight - 4, TileID.Torches, true);
         }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
-        Mod.Logger.Info($"{Prefix} house door={door} table={table} chair={chair} bed={bed} bookcase={bookcase}");
+        Mod.Logger.Info($"{Prefix} house table={table} chair={chair} bed={bed} bookcase={bookcase}");
     }
 
     void SpawnHostile(int tileX, int type)
