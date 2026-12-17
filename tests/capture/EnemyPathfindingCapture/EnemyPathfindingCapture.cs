@@ -45,7 +45,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     const int ShotTimeout = 2400;
 
     // House interior spans x 0..HouseWidth-1; floors are FloorHeight tiles tall.
-    const int HouseWidth = 16;
+    const int DayHouseWidth = 16;
+    const int NightHouseWidth = 30;
     const int FloorHeight = 6;
 
     bool active;
@@ -54,6 +55,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     int shotIndex = -1;
     int savedCount;
     readonly List<int> order = new();
+    int houseWidth = DayHouseWidth;
     int storeys = 2;
     bool night;
     bool anyRouted;
@@ -218,6 +220,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         SetFlag(serverConfig, "Enabled", index != 1);
         SetFlag(clientConfig, "ShowPathDebug", index != 1);
         night = index >= DefaultShots;
+        houseWidth = night ? NightHouseWidth : DayHouseWidth;
         if (night)
             player.AddBuff(BuffID.Shine, 60 * 60 * 30);
         anyRouted = false;
@@ -227,10 +230,11 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         BuildHouse();
         if (night)
         {
-            Frame(player, storeys == 3 ? 2.2f : 2.7f, 8, 13, FloorHeight * (storeys - 1));
-            SpawnHostile(-6, NPCID.Zombie);
-            SpawnHostile(-13, NPCID.BloodZombie);
-            SpawnHostile(-21, NPCID.Zombie);
+            Frame(player, storeys == 3 ? 2.3f : 2.7f, houseWidth / 2, 13, FloorHeight * (storeys - 1));
+            // Walkers of one kind, spread out so none overlaps another on the way in.
+            SpawnHostile(-4, NPCID.Zombie);
+            SpawnHostile(-12, NPCID.FemaleZombie);
+            SpawnHostile(-20, NPCID.BaldZombie);
         }
         else
         {
@@ -306,7 +310,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             if (!npc.active || !InFrame(npc.Center, 16f) || !Routed(npc))
                 continue;
             float tileX = npc.Center.X / 16f - baseX;
-            if (tileX > 1f && tileX < HouseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
+            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
                 return true;
         }
         return false;
@@ -325,7 +329,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             float tileX = npc.Center.X / 16f - baseX;
             if (npc.active && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
                 Fail($"{ShotFiles[shotIndex]}: a goblin reached the upper floor without the mod");
-            if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= HouseWidth)
+            if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= houseWidth)
                 allBelow = false;
         }
         stuckTicks = allBelow ? stuckTicks + 1 : 0;
@@ -353,7 +357,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
                 continue;
             routed++;
             anyRouted = true;
-            if (tileX > 1f && tileX < HouseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
+            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
                 high = true;
         }
         return routed >= 2 && high && atDoor;
@@ -444,7 +448,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     void BuildHouse()
     {
         int top = FloorHeight * storeys + 1;
-        int right = HouseWidth;
+        int right = houseWidth;
         // Walls, floors and roof.
         for (int x = -1; x <= right; x++)
         {
@@ -491,6 +495,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             Wipe(baseX - 1, groundY - y);
         // At night a closed door stands in the doorway: zombies break doors down during a Blood Moon.
         bool door = night && WorldGen.PlaceDoor(baseX - 1, groundY - 2, TileID.ClosedDoor);
+        if (door)
+            WorldGen.OpenDoor(baseX - 1, groundY - 2, 1);
         // Furniture and light.
         bool table = WorldGen.PlaceObject(baseX + 13, groundY - 1, TileID.Tables, true, 0);
         bool chair = WorldGen.PlaceObject(baseX + 11, groundY - 1, TileID.Chairs, true, 0, 0, -1, 1);
@@ -498,9 +504,24 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         bool bookcase = WorldGen.PlaceObject(baseX + (storeys == 2 ? 6 : 13), groundY - FloorHeight - 1, TileID.Bookcases, true, 0);
         if (storeys == 3)
             WorldGen.PlaceObject(baseX + 9, groundY - FloorHeight * 2 - 1, TileID.Beds, true, 0, 0, -1, 1);
+        if (night)
+        {
+            // The rooms of the wide house: a workbench and bookcase on the ground floor, tables and chairs above.
+            WorldGen.PlaceObject(baseX + 19, groundY - 1, TileID.WorkBenches, true, 0);
+            WorldGen.PlaceObject(baseX + 25, groundY - 1, TileID.Bookcases, true, 0);
+            for (int floor = 1; floor < storeys; floor++)
+            {
+                int row = groundY - floor * FloorHeight - 1;
+                WorldGen.PlaceObject(baseX + 20, row, TileID.Tables, true, 0);
+                WorldGen.PlaceObject(baseX + 18, row, TileID.Chairs, true, 0, 0, -1, 1);
+                WorldGen.PlaceObject(baseX + 26, row, TileID.Bookcases, true, 0);
+            }
+        }
         for (int floor = 0; floor < storeys; floor++)
         {
-            foreach (int x in new[] { 1, 3, 5, 7, 9, 11, 13, 14 })
+            // A few wall torches where a player would hang them; the day house keeps its even row.
+            int[] torchXs = night ? new[] { 6, 16, 23 } : new[] { 1, 3, 5, 7, 9, 11, 13, 14 };
+            foreach (int x in torchXs)
                 WorldGen.PlaceTile(baseX + x, groundY - floor * FloorHeight - 4, TileID.Torches, true);
         }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
