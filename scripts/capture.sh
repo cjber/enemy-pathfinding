@@ -7,7 +7,7 @@ export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
 export PATH="$DOTNET_ROOT:$PATH"
 export SDL_AUDIODRIVER=dummy
 export ALSOFT_DRIVERS=null
-# Keep the helper build from leaving a compiler server holding a capture lock.
+# Keep the helper build from leaving a compiler server running.
 export DOTNET_CLI_USE_MSBUILD_SERVER=0
 export UseSharedCompilation=false
 tml=${TML_DIR:-${TMODLOADER_PATH:-$HOME/.local/share/Steam/steamapps/common/tModLoader}}
@@ -72,6 +72,7 @@ gen_pid=
 client_pid=
 cleanup() {
   set +e
+  trap '' INT TERM
   trap - EXIT
   rm -rf "$save/home"
   if [[ -n ${gen_pid:-} ]] && kill -0 "$gen_pid" 2>/dev/null; then
@@ -206,7 +207,7 @@ while (( SECONDS < deadline )); do
     break
   fi
   if grep -q 'Invalid MIT-MAGIC-COOKIE\|Failed to create graphics device\|Video Diver: offscreen' "$save/client.stdout.log" 2>/dev/null; then
-    echo "the client could not open its display; giving up so the shared lock is released" >&2
+    echo "the client could not open its display; giving up" >&2
     break
   fi
   if ! kill -0 "$client_pid" 2>/dev/null; then
@@ -234,7 +235,6 @@ sleep 1
 kill -9 -- -"$client_pid" 2>/dev/null || true
 wait "$client_pid" 2>/dev/null || true
 client_pid=
-trap - EXIT INT TERM
 cleanup
 
 python3 - "$out" <<'PY'

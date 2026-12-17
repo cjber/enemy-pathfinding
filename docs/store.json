@@ -12,12 +12,12 @@
     {
       "file": "docs/screenshots/house-route.png",
       "title": "Through the door and up the stairs",
-      "description": "Goblin peons open the front door, walk to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay."
+      "description": "Goblin peons break down the front door, walk to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay."
     },
     {
       "file": "docs/screenshots/house-stuck.png",
       "title": "Without the mod",
-      "description": "The same house with Enemy Pathfinding turned off: the peons walk in, stand under the player and never find the stairs."
+      "description": "The same house with Enemy Pathfinding turned off: the peons walk in and stay on the ground floor under the player instead of using the stairs."
     }
   ]
 }

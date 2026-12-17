@@ -19,7 +19,7 @@ public class EnemyPathfindingCaptureMod : Mod
 }
 
 /// <summary>
-/// Test-only client screenshot helper for scripts/capture.sh. It builds a stepped cliff and a
+/// Test-only client screenshot helper for scripts/capture.sh. It builds a
 /// furnished two-storey house on a wooded stretch of a fresh generated world, sends real enemies
 /// after an armoured player and saves the game backbuffer while the mod's own routes run.
 /// Never packaged with the mod.
@@ -38,8 +38,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     // Share of the frame height above the ground line, which leaves only a few daylit tiles below it.
     const float GroundLine = 0.86f;
     const int ShotTimeout = 3600;
-    // After this many ticks a shot with a route in frame is saved even if the best moment never came.
-    const int WeakTick = 2400;
 
     // House interior spans x 0..HouseWidth-1; floors are FloorHeight tiles tall.
     const int HouseWidth = 16;
@@ -52,6 +50,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     int savedCount;
     int timer;
     bool waitingForSave;
+    int stuckTicks;
     readonly List<string> unclear = new();
     int baseX;
     int groundY;
@@ -157,28 +156,19 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             LogHostiles();
         bool ready = shotIndex switch
         {
-            0 => timer > 20 && HouseReady(false),
+            0 => timer > 20 && HouseReady(),
             _ => timer > 300 && StuckReady(),
         };
-        bool weak = timer > WeakTick && shotIndex switch
+        if (ready)
         {
-            0 => HouseReady(true),
-            _ => StuckReady(),
-        };
-        if (ready || weak)
-        {
-            if (!ready)
-                Mod.Logger.Warn($"{Prefix} WEAK {ShotFiles[shotIndex]} saved without the best moment");
             waitingForSave = true;
         }
         else if (timer > ShotTimeout)
         {
-            {
-                // Save the frame anyway so every image can be judged; the run fails at the end.
-                unclear.Add(ShotFiles[shotIndex]);
-                Mod.Logger.Warn($"{Prefix} UNCLEAR {ShotFiles[shotIndex]} never reached a clean composition");
-                waitingForSave = true;
-            }
+            // Save the frame anyway so it can be judged; the run still fails at the end.
+            unclear.Add(ShotFiles[shotIndex]);
+            Mod.Logger.Warn($"{Prefix} UNCLEAR {ShotFiles[shotIndex]} never reached a clean composition");
+            waitingForSave = true;
         }
     }
 
@@ -186,6 +176,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         shotIndex = index;
         timer = 0;
+        stuckTicks = 0;
         hostiles.Clear();
         Main.hideUI = true;
         Main.playerInventory = false;
@@ -205,8 +196,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
         BuildHouse();
         Frame(player, 2.6f, 8, 13, FloorHeight);
-        SpawnHostile(-8, 0, NPCID.GoblinPeon);
-        SpawnHostile(-5, 0, NPCID.GoblinPeon);
+        SpawnHostile(-8, NPCID.GoblinPeon);
+        SpawnHostile(-5, NPCID.GoblinPeon);
         WorldGen.RangeFrame(baseX - 12, groundY - 40, baseX + 40, groundY + 14);
         Mod.Logger.Info($"{Prefix} STAGED {ShotFiles[index]}");
     }
@@ -258,8 +249,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
 
     // Readiness: each shot waits for the moment that shows its point, with a looser fallback.
 
-    /// <summary>A routed enemy has come through the door and is on the stairs or the upper floor.</summary>
-    bool HouseReady(bool loose)
+    /// <summary>A routed peon has come through the door and is on the stairs or the upper floor.</summary>
+    bool HouseReady()
     {
         foreach (int index in hostiles)
         {
@@ -267,25 +258,30 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             if (!npc.active || !InFrame(npc.Center, 16f) || !Routed(npc))
                 continue;
             float tileX = npc.Center.X / 16f - baseX;
-            if (loose || (tileX > 1f && tileX < HouseWidth && npc.Bottom.Y < (groundY - 2) * 16f))
+            if (tileX > 1f && tileX < HouseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
                 return true;
         }
         return false;
     }
 
-    /// <summary>With the mod off, a peon has come in and stands under the hole in the upper floor, blocked.</summary>
+    /// <summary>
+    /// With the mod off, every peon has come in, stands on the ground floor under the upper floor and
+    /// has stayed there for a while. A peon that gets upstairs fails the run: the shot would be untrue.
+    /// </summary>
     bool StuckReady()
     {
+        bool allBelow = true;
         foreach (int index in hostiles)
         {
             NPC npc = Main.npc[index];
-            if (!npc.active || !InFrame(npc.Center, 16f))
-                continue;
             float tileX = npc.Center.X / 16f - baseX;
-            if (npc.velocity.Y == 0f && tileX > 9f && tileX < HouseWidth)
-                return true;
+            if (npc.active && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
+                Fail($"{ShotFiles[shotIndex]}: a peon reached the upper floor without the mod");
+            if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= HouseWidth)
+                allBelow = false;
         }
-        return false;
+        stuckTicks = allBelow ? stuckTicks + 1 : 0;
+        return stuckTicks >= 240;
     }
 
     void LogHostiles()
@@ -311,7 +307,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         return Math.Abs(offset.X) <= Main.screenWidth / 2f / zoom - margin && Math.Abs(offset.Y) <= Main.screenHeight / 2f / zoom - margin;
     }
 
-    // Terrain: the site is levelled flat, then a cliff or house is built on it.
+    // Terrain: the site is levelled flat, then the house is built on it.
 
     static void Wipe(int x, int y)
     {
@@ -409,15 +405,15 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Mod.Logger.Info($"{Prefix} house door={door} table={table} chair={chair} bed={bed} bookcase={bookcase}");
     }
 
-    int SpawnHostile(int tileX, int rise, int type)
+    void SpawnHostile(int tileX, int type)
     {
         float x = (baseX + tileX) * 16f + 8f;
-        float y = (groundY - rise) * 16f;
+        float y = groundY * 16f;
         int index = NPC.NewNPC(new EntitySource_Misc("capture"), (int)x, (int)y, type);
         if (index < 0 || index >= Main.maxNPCs)
         {
             Fail($"enemy {type} did not spawn");
-            return 0;
+            return;
         }
         NPC npc = Main.npc[index];
         npc.position.Y = y - npc.height;
@@ -426,7 +422,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         npc.lifeMax = npc.life = 5000;
         npc.TargetClosest();
         hostiles.Add(index);
-        return index;
     }
 
     static void Wear(Player player, int helmet, int body, int legs)
