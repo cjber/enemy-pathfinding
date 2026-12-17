@@ -366,7 +366,25 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             NPC npc = Main.npc[index];
             bool routed = false;
             try { routed = Routed(npc); } catch (Exception e) { Mod.Logger.Warn($"{Prefix} routed probe failed: {e.Message}"); }
-            Mod.Logger.Info($"{Prefix} t={timer} npc={npc.type} active={npc.active} tile=({npc.Center.X / 16f - baseX:0.0},{groundY - npc.Bottom.Y / 16f:0.0}) vel=({npc.velocity.X:0.0},{npc.velocity.Y:0.0}) routed={routed}");
+            Mod.Logger.Info($"{Prefix} t={timer} npc={npc.type} active={npc.active} tile=({npc.Center.X / 16f - baseX:0.0},{groundY - npc.Bottom.Y / 16f:0.0}) vel=({npc.velocity.X:0.0},{npc.velocity.Y:0.0}) routed={routed} {Tracking(npc)}");
+        }
+    }
+
+    /// <summary>The mod's own stuck tracking for one enemy, so a staging that never plans can be told apart from one that fails to plan.</summary>
+    string Tracking(NPC npc)
+    {
+        try
+        {
+            object slot = slotField.GetValue(npc.GetGlobalNPC(pathGlobal));
+            object tracker = slot.GetType().GetField("Tracker").GetValue(slot);
+            object state = stateField.GetValue(slot);
+            object noProgress = tracker.GetType().GetProperty("NoProgressTicks").GetValue(tracker);
+            object cooldown = state.GetType().GetProperty("CooldownTicks").GetValue(state);
+            return $"target={npc.target} collideX={npc.collideX} noProgress={noProgress} cooldown={cooldown}";
+        }
+        catch (Exception e)
+        {
+            return $"tracking probe failed: {e.Message}";
         }
     }
 
