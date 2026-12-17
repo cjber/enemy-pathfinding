@@ -18,6 +18,9 @@ public readonly record struct PathSettings(
 /// </summary>
 public static class GridPathfinder
 {
+    private const int MaxGapJump = 3;
+    private const int MaxGapDrop = 6;
+
     public static List<TilePoint> FindPath(PathGrid grid, TilePoint start, TilePoint goal, PathSettings settings)
     {
         var result = new List<TilePoint>();
@@ -119,7 +122,7 @@ public static class GridPathfinder
     }
 
     /// <summary>
-    /// Every edge changes X by one tile and costs at least one unit, so horizontal distance to the
+    /// Gap jumps cost at least one unit per tile of horizontal travel, so horizontal distance to the
     /// goal section is an admissible lower bound. Vertical movement is free in the estimate.
     /// </summary>
     private static int Heuristic(TilePoint point, TilePoint goal, PathSettings settings)
@@ -151,25 +154,70 @@ public static class GridPathfinder
             }
 
             // Step off a ledge and fall to the first floor below.
-            if (grid.IsFloor(nextX, p.Y + 1))
-                continue;
-            if (!grid.HasBodyRoom(nextX, p.Y, bodyHeight))
-                continue;
-
-            for (int drop = 1; drop <= s.MaxFall; drop++)
+            if (!grid.IsFloor(nextX, p.Y + 1) && grid.HasBodyRoom(nextX, p.Y, bodyHeight))
             {
-                int nextY = p.Y + drop;
-                if (grid.BlocksBody(nextX, nextY))
+                for (int drop = 1; drop <= s.MaxFall; drop++)
+                {
+                    int nextY = p.Y + drop;
+                    if (grid.BlocksBody(nextX, nextY))
+                        break;
+                    if (!ColumnClear(grid, nextX, nextY - bodyHeight + 1, p.Y))
+                        break;
+                    if (!grid.IsFloor(nextX, nextY + 1))
+                        continue;
+                    if (grid.IsStand(nextX, nextY, bodyHeight))
+                        output.Add((new TilePoint(nextX, nextY), 1.2f + 0.15f * drop));
                     break;
-                if (!ColumnClear(grid, nextX, nextY - bodyHeight + 1, p.Y))
-                    break;
-                if (!grid.IsFloor(nextX, nextY + 1))
+                }
+            }
+
+            AddGapJumps(grid, p, direction, s, bodyHeight, output);
+        }
+    }
+
+    private static void AddGapJumps(PathGrid grid, TilePoint p, int direction, PathSettings s, int bodyHeight, List<(TilePoint, float)> output)
+    {
+        int maxDrop = Math.Min(s.MaxFall, MaxGapDrop);
+        int maxRise = Math.Min(s.MaxJump, 1);
+        for (int gap = 1; gap <= MaxGapJump; gap++)
+        {
+            int landingX = p.X + direction * (gap + 1);
+            for (int delta = -maxRise; delta <= maxDrop; delta++)
+            {
+                int landingY = p.Y + delta;
+                if (!grid.IsStand(landingX, landingY, bodyHeight))
                     continue;
-                if (grid.IsStand(nextX, nextY, bodyHeight))
-                    output.Add((new TilePoint(nextX, nextY), 1.2f + 0.15f * drop));
-                break;
+
+                int rise = Math.Max(0, p.Y - landingY);
+                int arcRise = Math.Max(1, rise);
+                int arcFeetY = p.Y - arcRise;
+                if (!HasTakeoffRoom(grid, p.X, p.Y, bodyHeight, arcRise))
+                    continue;
+                if (arcFeetY < landingY && !grid.HasBodyRoom(landingX, arcFeetY, bodyHeight))
+                    continue;
+
+                int topY = arcFeetY - bodyHeight + 1;
+                int bottomY = landingY > p.Y ? landingY : arcFeetY;
+                if (!GapColumnsClear(grid, p.X, direction, landingX, topY, bottomY))
+                    continue;
+
+                float cost = 1.2f * (gap + 1) + 0.4f + 0.5f * rise + 0.15f * Math.Max(0, delta);
+                output.Add((new TilePoint(landingX, landingY), cost));
             }
         }
+    }
+
+    private static bool GapColumnsClear(PathGrid grid, int fromX, int direction, int toX, int topY, int bottomY)
+    {
+        for (int x = fromX + direction; x != toX; x += direction)
+        {
+            for (int y = topY; y <= bottomY; y++)
+            {
+                if (grid.BlocksBody(x, y))
+                    return false;
+            }
+        }
+        return true;
     }
 
     private static bool HasTakeoffRoom(PathGrid grid, int tileX, int feetTileY, int bodyHeight, int rise)

@@ -20,7 +20,10 @@ public static class EnemyRules
         bool noTileCollide,
         int aiStyle,
         bool confused,
-        bool inLiquid)
+        bool inLiquid,
+        bool excluded = false,
+        bool immortal = false,
+        bool dontTakeDamage = false)
     {
         if (!active || life <= 0)
             return false;
@@ -30,7 +33,9 @@ public static class EnemyRules
             return false;
         if (aiStyle != FighterAiStyle)
             return false;
-        if (confused || inLiquid)
+        if (confused || inLiquid || excluded)
+            return false;
+        if (immortal || dontTakeDamage)
             return false;
         return true;
     }

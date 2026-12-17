@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace EnemyPathfinding.Common;
@@ -15,6 +16,8 @@ public sealed class NavigatorState
 
     public int PathAgeTicks { get; private set; }
 
+    public int FailureCount { get; private set; }
+
     public TilePoint Goal { get; private set; }
 
     public bool Active => path.Count > 0 && WaypointIndex < path.Count;
@@ -27,6 +30,7 @@ public sealed class NavigatorState
         WaypointIndex = 0;
         CooldownTicks = 0;
         PathAgeTicks = 0;
+        FailureCount = 0;
         Goal = default;
     }
 
@@ -44,8 +48,25 @@ public sealed class NavigatorState
         for (int i = 0; i < newPath.Count; i++)
             path.Add(newPath[i]);
         WaypointIndex = path.Count > 1 ? 1 : 0;
+        CooldownTicks = 0;
         PathAgeTicks = 0;
+        FailureCount = 0;
         Goal = goal;
+    }
+
+    /// <summary>
+    /// Records a failed plan and waits longer before trying again, doubling the cooldown up to
+    /// maxCooldownTicks so walled-in enemies do not plan every second.
+    /// </summary>
+    public void RecordPlanFailure(int baseCooldownTicks, int maxCooldownTicks)
+    {
+        if (FailureCount < 8)
+            FailureCount++;
+        int shift = Math.Min(FailureCount - 1, 4);
+        int baseTicks = Math.Max(1, baseCooldownTicks);
+        int maxTicks = Math.Max(baseTicks, maxCooldownTicks);
+        int cooldown = Math.Min(maxTicks, baseTicks << shift);
+        ClearPath(cooldown);
     }
 
     public void ClearPath(int cooldownTicks = 0)

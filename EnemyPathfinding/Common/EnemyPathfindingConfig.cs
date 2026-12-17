@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel;
 using Terraria.ModLoader.Config;
 
@@ -17,4 +18,17 @@ public class EnemyPathfindingConfig : ModConfig
     [DefaultValue(4)]
     [Range(1, 4)]
     public int MaxJumpTiles { get; set; } = 4;
+
+    [DefaultValue(18)]
+    [Range(4, 40)]
+    public int MaxFallTiles { get; set; } = 18;
+
+    [DefaultValue(30)]
+    [Range(5, 120)]
+    public int StuckTicks { get; set; } = 30;
+
+    [DefaultValue(true)]
+    public bool AvoidLiquids { get; set; } = true;
+
+    public HashSet<NPCDefinition> ExcludedNpcs { get; set; } = new();
 }

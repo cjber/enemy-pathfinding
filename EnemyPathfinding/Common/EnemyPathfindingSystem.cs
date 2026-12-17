@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Config;
 
 namespace EnemyPathfinding.Common;
 
@@ -23,11 +24,14 @@ public sealed class EnemyPathfindingGlobalNPC : GlobalNPC
 /// </summary>
 public sealed class EnemyPathfindingSystem : ModSystem
 {
+    private const byte LiquidHazardAmount = 64;
+
     private sealed class Slot
     {
         public readonly NavigatorState State = new();
         public readonly StuckTracker Tracker = new();
         public int LastNpcType = -1;
+        public int LastTarget = -1;
         public float ObservedSpeed;
         public int ActiveStuckTicks;
         public int ActiveTicks;
@@ -37,6 +41,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             State.Reset();
             Tracker.Reset();
             LastNpcType = -1;
+            LastTarget = -1;
             ObservedSpeed = 0f;
             ActiveStuckTicks = 0;
             ActiveTicks = 0;
@@ -45,7 +50,31 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
     private Slot[] slots = Array.Empty<Slot>();
 
+    public int ActiveRouteCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] != null && slots[i].State.Active)
+                    count++;
+            }
+            return count;
+        }
+    }
+
+    public override void OnWorldLoad()
+    {
+        ResetAllSlots();
+    }
+
     public override void OnWorldUnload()
+    {
+        ResetAllSlots();
+    }
+
+    private void ResetAllSlots()
     {
         for (int i = 0; i < slots.Length; i++)
             slots[i]?.Reset();
@@ -63,7 +92,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         slot.State.Tick();
 
         EnemyPathfindingConfig config = ModContent.GetInstance<EnemyPathfindingConfig>();
-        if (!config.Enabled || !IsEligible(npc))
+        if (!config.Enabled || !IsEligible(npc, IsExcluded(config, npc.type)))
         {
             ResetSlot(slot);
             return;
@@ -81,6 +110,15 @@ public sealed class EnemyPathfindingSystem : ModSystem
         {
             ResetSlot(slot);
             return;
+        }
+
+        if (slot.LastTarget != target)
+        {
+            slot.LastTarget = target;
+            slot.State.ClearPath(0);
+            slot.Tracker.ResetProgress();
+            slot.ActiveStuckTicks = 0;
+            slot.ActiveTicks = 0;
         }
 
         float dx = player.Center.X - npc.Center.X;
@@ -110,11 +148,11 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
         if (!slot.State.Active)
         {
-            bool stuck = slot.Tracker.Observe(pursuing, grounded, blocked, distance);
+            bool stuck = slot.Tracker.Observe(pursuing, grounded, blocked, distance, Math.Clamp(config.StuckTicks, 1, 600));
             if (!stuck || slot.State.CooldownTicks > 0)
                 return;
 
-            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, out List<TilePoint> path, out TilePoint goal))
+            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, config.MaxFallTiles, config.AvoidLiquids, out List<TilePoint> path, out TilePoint goal))
             {
                 if (path.Count >= 2)
                 {
@@ -122,8 +160,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
                     slot.ActiveStuckTicks = 0;
                     slot.ActiveTicks = 0;
                     slot.Tracker.ResetProgress();
-                    if (Main.netMode != NetmodeID.MultiplayerClient)
-                        npc.netUpdate = true;
+                    RequestNetworkSync(npc);
                     LogRoute(npc, path, "start");
                 }
                 else
@@ -133,7 +170,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             }
             else
             {
-                slot.State.ClearPath(60);
+                slot.State.RecordPlanFailure(60, 300);
             }
 
             if (!slot.State.Active)
@@ -152,6 +189,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             slot.State.ClearPath(30);
             slot.Tracker.ResetProgress();
             slot.ActiveStuckTicks = 0;
+            RequestNetworkSync(npc);
             return;
         }
 
@@ -169,11 +207,11 @@ public sealed class EnemyPathfindingSystem : ModSystem
             if (!stillActive)
             {
                 slot.Tracker.ResetProgress();
+                RequestNetworkSync(npc);
                 return;
             }
             waypoint = slot.State.CurrentWaypoint;
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                npc.netUpdate = true;
+            RequestNetworkSync(npc);
         }
 
         float waypointX = PathSteering.WaypointCenterX(waypoint);
@@ -189,6 +227,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 slot.State.ClearPath(45);
                 slot.Tracker.ResetProgress();
                 slot.ActiveStuckTicks = 0;
+                RequestNetworkSync(npc);
                 return;
             }
         }
@@ -215,9 +254,14 @@ public sealed class EnemyPathfindingSystem : ModSystem
         {
             int jumpRise = Math.Max(1, rise);
             npc.velocity.Y = -PathSteering.JumpVelocity(jumpRise, npc.gravity);
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                npc.netUpdate = true;
+            RequestNetworkSync(npc);
         }
+    }
+
+    private static void RequestNetworkSync(NPC npc)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            npc.netUpdate = true;
     }
 
     /// <summary>
@@ -233,13 +277,30 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (tileX < 0 || tileX >= Main.maxTilesX || tileY < 0 || tileY >= Main.maxTilesY)
             return false;
         Tile tile = Main.tile[tileX, tileY];
-        return tile.HasTile && !tile.IsActuated && tile.TileType < Main.tileSolid.Length && Main.tileSolid[tile.TileType];
+        return tile.HasTile && !tile.IsActuated && IsFloorTile(tile.TileType);
     }
 
-    private static bool IsEligible(NPC npc)
+    private static bool IsFloorTile(ushort tileType)
     {
-        if (npc.dontTakeDamage)
-            return false;
+        if (tileType < TileID.Sets.Platforms.Length && TileID.Sets.Platforms[tileType])
+            return true;
+        return tileType < Main.tileSolid.Length && Main.tileSolid[tileType];
+    }
+
+    private static TileKind ClassifyTile(ushort tileType)
+    {
+        bool isPlatform = tileType < TileID.Sets.Platforms.Length && TileID.Sets.Platforms[tileType];
+        bool isSolid = tileType < Main.tileSolid.Length && Main.tileSolid[tileType];
+        bool solidTop = tileType < Main.tileSolidTop.Length && Main.tileSolidTop[tileType];
+        if (isPlatform || (isSolid && solidTop))
+            return TileKind.Platform;
+        if (isSolid)
+            return TileKind.Solid;
+        return TileKind.Empty;
+    }
+
+    private static bool IsEligible(NPC npc, bool excluded)
+    {
         return EnemyRules.IsEligible(
             npc.active,
             npc.life,
@@ -251,7 +312,22 @@ public sealed class EnemyPathfindingSystem : ModSystem
             npc.noTileCollide,
             npc.aiStyle,
             npc.confused,
-            npc.wet || npc.lavaWet || npc.honeyWet);
+            npc.wet || npc.lavaWet || npc.honeyWet || npc.shimmerWet,
+            excluded,
+            npc.immortal,
+            npc.dontTakeDamage);
+    }
+
+    private static bool IsExcluded(EnemyPathfindingConfig config, int npcType)
+    {
+        if (config.ExcludedNpcs == null)
+            return false;
+        foreach (NPCDefinition definition in config.ExcludedNpcs)
+        {
+            if (definition.Type == npcType)
+                return true;
+        }
+        return false;
     }
 
     private static bool PlayerMovedOffGoal(TilePoint goal, Player player)
@@ -261,23 +337,57 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return Math.Abs(playerTileX - goal.X) > 6 || Math.Abs(playerFeetTileY - goal.Y) > 6;
     }
 
-    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, out List<TilePoint> path, out TilePoint goalStand)
+    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, int maxFallTiles, bool avoidLiquids, out List<TilePoint> path, out TilePoint goalStand)
     {
-        path = new List<TilePoint>();
-        goalStand = default;
-
         int npcTileX = (int)MathF.Floor(npc.Center.X / PathSteering.TileSize);
         int npcFeetTileY = (int)MathF.Floor((npc.Bottom.Y - 1f) / PathSteering.TileSize);
         int playerTileX = (int)MathF.Floor(player.Center.X / PathSteering.TileSize);
         int playerFeetTileY = (int)MathF.Floor((player.Bottom.Y - 1f) / PathSteering.TileSize);
+        int bodyHeight = Math.Max(1, (npc.height + 15) / 16);
+        int playerBodyHeight = Math.Clamp((player.height + 15) / 16, 1, 4);
+        return TryPlanRoute(
+            npcTileX,
+            npcFeetTileY,
+            playerTileX,
+            playerFeetTileY,
+            bodyHeight,
+            playerBodyHeight,
+            rangeTiles,
+            maxJumpTiles,
+            maxFallTiles,
+            avoidLiquids,
+            out path,
+            out goalStand);
+    }
 
-        if (Math.Abs(playerTileX - npcTileX) > rangeTiles || Math.Abs(playerFeetTileY - npcFeetTileY) > rangeTiles)
+    /// <summary>
+    /// Samples the world tiles around the two cells and returns an A* route, or false when no
+    /// route fits the limits. Used by steering and by the headless smoke checks.
+    /// </summary>
+    public bool TryPlanRoute(
+        int startTileX,
+        int startFeetTileY,
+        int goalTileX,
+        int goalFeetTileY,
+        int bodyHeight,
+        int goalBodyHeight,
+        int rangeTiles,
+        int maxJumpTiles,
+        int maxFallTiles,
+        bool avoidLiquids,
+        out List<TilePoint> path,
+        out TilePoint goalStand)
+    {
+        path = new List<TilePoint>();
+        goalStand = default;
+
+        if (Math.Abs(goalTileX - startTileX) > rangeTiles || Math.Abs(goalFeetTileY - startFeetTileY) > rangeTiles)
             return false;
 
-        int left = Math.Max(0, Math.Min(npcTileX, playerTileX) - 8);
-        int right = Math.Min(Main.maxTilesX - 1, Math.Max(npcTileX, playerTileX) + 8);
-        int top = Math.Max(0, Math.Min(npcFeetTileY, playerFeetTileY) - 14);
-        int bottom = Math.Min(Main.maxTilesY - 1, Math.Max(npcFeetTileY, playerFeetTileY) + 24);
+        int left = Math.Max(0, Math.Min(startTileX, goalTileX) - 8);
+        int right = Math.Min(Main.maxTilesX - 1, Math.Max(startTileX, goalTileX) + 8);
+        int top = Math.Max(0, Math.Min(startFeetTileY, goalFeetTileY) - 14);
+        int bottom = Math.Min(Main.maxTilesY - 1, Math.Max(startFeetTileY, goalFeetTileY) + 24);
         if (right <= left || bottom <= top)
             return false;
 
@@ -287,26 +397,24 @@ public sealed class EnemyPathfindingSystem : ModSystem
             for (int y = top; y <= bottom; y++)
             {
                 Tile tile = Main.tile[x, y];
-                TileKind kind = TileKind.Empty;
-                if (tile.HasTile && !tile.IsActuated && tile.TileType < Main.tileSolid.Length
-                    && Main.tileSolid[tile.TileType])
-                {
-                    kind = Main.tileSolidTop[tile.TileType] ? TileKind.Platform : TileKind.Solid;
-                }
+                TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType) : TileKind.Empty;
                 grid.Set(x, y, kind);
+                if (avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount)
+                    grid.SetHazard(x, y, true);
             }
         }
 
-        int bodyHeight = Math.Max(1, (npc.height + 15) / 16);
-        if (!GridPathfinder.TryFindStand(grid, npcTileX, npcFeetTileY, bodyHeight, 4, out TilePoint startStand))
+        bodyHeight = Math.Max(1, bodyHeight);
+        if (!GridPathfinder.TryFindStand(grid, startTileX, startFeetTileY, bodyHeight, 4, out TilePoint startStand))
             return false;
 
-        int playerBodyHeight = Math.Clamp((player.height + 15) / 16, 1, 4);
-        if (!GridPathfinder.TryFindStand(grid, playerTileX, playerFeetTileY, playerBodyHeight, 8, out TilePoint goal))
+        goalBodyHeight = Math.Clamp(goalBodyHeight, 1, 4);
+        if (!GridPathfinder.TryFindStand(grid, goalTileX, goalFeetTileY, goalBodyHeight, 8, out TilePoint goal))
             return false;
 
         int maxJump = Math.Clamp(maxJumpTiles, 1, 4);
-        var settings = new PathSettings(bodyHeight, maxJump, 18, 1, 1, 3500);
+        int maxFall = Math.Clamp(maxFallTiles, 1, 60);
+        var settings = new PathSettings(bodyHeight, maxJump, maxFall, 1, 1, 3500);
         List<TilePoint> found = GridPathfinder.FindPath(grid, startStand, goal, settings);
         if (found.Count == 0)
             return false;
@@ -417,6 +525,9 @@ public sealed class EnemyPathfindingSystem : ModSystem
     {
         slot.State.Reset();
         slot.Tracker.Reset();
+        slot.LastNpcType = -1;
+        slot.LastTarget = -1;
+        slot.ObservedSpeed = 0f;
         slot.ActiveStuckTicks = 0;
         slot.ActiveTicks = 0;
     }
