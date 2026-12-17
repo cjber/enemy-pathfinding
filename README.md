@@ -25,6 +25,7 @@ Enable the mod and enter a world. No items or world setup are needed.
 - The planner walks across floors and platforms, jumps gaps up to three tiles wide and low obstacles, jumps up to the configured maximum jump height, drops up to the configured maximum drop height, avoids pools of liquid when enabled and keeps the enemy's body height clear of ceilings.
 - Steering follows waypoints with horizontal control, short jumps for uphill steps, jumps over gaps and air control to land on ledges. When the route ends, the enemy returns to normal vanilla AI.
 - Bosses, town NPCs, critters, flying enemies, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI are left untouched. Enemy types can be excluded in the settings, which is useful for modded enemies with special AI.
+- Closed doors are part of the route for enemies that open or break doors in vanilla, such as goblin peons, and for zombies during a Blood Moon. The enemy presses on the door until it opens. Enemies that ignore doors in vanilla treat them as walls.
 - Failed route plans wait progressively longer before retrying, and routes are cleared when the world loads or an enemy changes target.
 
 Open **Settings > Mod Configuration > Enemy Pathfinding** to change these settings.
@@ -36,6 +37,7 @@ Open **Settings > Mod Configuration > Enemy Pathfinding** to change these settin
 | Maximum jump (tiles) | Server | 4 | 1 to 4 | Tallest ledge an enemy may plan to jump up. |
 | Maximum drop (tiles) | Server | 18 | 4 to 40 | Deepest ledge an enemy may plan to drop down. |
 | Stuck delay (ticks) | Server | 30 | 5 to 120 | How long an enemy must be blocked before it plans a route. |
+| Route plans per tick | Server | 2 | 1 to 16 | Most routes that may start in one game tick. Enemies over the limit ask again on the next tick. |
 | Avoid liquids | Server | On | On/Off | Routes enemies around pools of water, lava, honey and shimmer. |
 | Excluded enemies | Server | Empty | Enemy list | Enemy types that Enemy Pathfinding never steers. |
 | Show path debug overlay | Client | Off | On/Off | Draws active routes and waypoints in the world. |

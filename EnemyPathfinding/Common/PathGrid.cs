@@ -9,12 +9,13 @@ public enum TileKind : byte
     Empty = 0,
     Solid = 1,
     Platform = 2,
+    Door = 3,
 }
 
 /// <summary>
 /// World-tile-aligned snapshot of the tiles around an enemy. Solid tiles block bodies and floors,
-/// platforms are passable for bodies but can be stood on, and hazard cells (liquids) are avoided
-/// like solids. Out-of-bounds tiles act as solid so paths never leave the sampled area.
+/// platforms are passable for bodies but can be stood on, closed doors an enemy can open are passable
+/// for bodies but never a floor, and hazard cells (liquids) are avoided like solids. Out-of-bounds tiles act as solid so paths never leave the sampled area.
 /// </summary>
 public sealed class PathGrid
 {

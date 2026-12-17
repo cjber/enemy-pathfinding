@@ -27,6 +27,11 @@ Configs: {
 			Tooltip: How long an enemy must be blocked before it plans a route. 60 ticks is one second.
 		}
 
+		MaxPlansPerTick: {
+			Label: Route plans per tick
+			Tooltip: Most routes that may start in one game tick across all enemies. Enemies over the limit wait a tick and ask again.
+		}
+
 		AvoidLiquids: {
 			Label: Avoid liquids
 			Tooltip: Routes enemies around pools of water, lava, honey and shimmer.

@@ -4,6 +4,19 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Closed doors are now part of the route for the enemies vanilla lets open or break them, such as goblin peons, and for zombies during a Blood Moon. Enemies press on the door until it opens. Enemies that ignore doors in vanilla still treat them as walls.
+- New server setting, Route plans per tick (default 2): the most routes that may start in one game tick. Enemies over the limit ask again on the next tick.
+
+### Changed
+
+- New pixel-art icon.
+
+### Fixed
+
+- A new enemy that took over a freed enemy slot no longer inherits the previous enemy's route, and the debug overlay no longer draws routes for enemies that have died.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

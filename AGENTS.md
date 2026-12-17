@@ -8,6 +8,7 @@ tModLoader (Terraria) mod. Enemy Pathfinding routes hostile fighter-AI ground en
 - Gate: `scripts/gate.sh` (whitespace format check, `dotnet run --project tests`, mod build into `.tml-save/`, package to `dist/enemy-pathfinding.tmod`). Fails when tModLoader is missing.
 - Tests only: `dotnet run --project tests`.
 - Load smoke: `scripts/smoke.sh` after the gate (headless server on a small world, running the `ENEMY_PATHFINDING_TEST=1` checks in `EnemyPathfindingTestSystem`).
+- Icon: `python3 scripts/build_icon.py` rewrites `EnemyPathfinding/icon.png`, `icon_small.png` and `media/icon-400.png`.
 - Release: push a signed `vX.Y.Z` tag on `main` matching `EnemyPathfinding/build.txt`; `release.yml` builds with the pinned tModLoader and attaches the `.tmod` and CHANGELOG notes to the GitHub release. Publish to the Steam Workshop from tModLoader's Mod Sources menu.
 
 ## Conventions
