@@ -196,8 +196,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
         BuildHouse();
         Frame(player, 2.6f, 8, 13, FloorHeight);
-        SpawnHostile(-8, NPCID.Zombie);
-        SpawnHostile(-5, NPCID.Zombie);
+        SpawnHostile(-8, NPCID.GoblinPeon);
+        SpawnHostile(-5, NPCID.GoblinPeon);
         WorldGen.RangeFrame(baseX - 12, groundY - 40, baseX + 40, groundY + 14);
         Mod.Logger.Info($"{Prefix} STAGED {ShotFiles[index]}");
     }
@@ -221,6 +221,11 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Main.eclipse = false;
         Main.pumpkinMoon = false;
         Main.snowMoon = false;
+        // Goblins only keep chasing a player above ground in daylight while their invasion is on.
+        Main.invasionType = InvasionID.GoblinArmy;
+        Main.invasionSize = Main.invasionSizeStart = 1000;
+        Main.invasionDelay = 0;
+        Main.invasionX = Main.spawnTileX;
         if (Main.raining)
             Main.StopRain();
         player.statLife = player.statLifeMax2;
@@ -249,7 +254,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
 
     // Readiness: each shot waits for the moment that shows its point, with a looser fallback.
 
-    /// <summary>A routed zombie has come through the doorway and is on the stairs or the upper floor.</summary>
+    /// <summary>A routed goblin has come through the doorway and is on the stairs or the upper floor.</summary>
     bool HouseReady()
     {
         foreach (int index in hostiles)
@@ -265,8 +270,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     }
 
     /// <summary>
-    /// With the mod off, every zombie has come in, stands on the ground floor under the upper floor and
-    /// has stayed there for a while. A zombie that gets upstairs fails the run: the shot would be untrue.
+    /// With the mod off, every goblin has come in, stands on the ground floor under the upper floor and
+    /// has stayed there for a while. A goblin that gets upstairs fails the run: the shot would be untrue.
     /// </summary>
     bool StuckReady()
     {
@@ -276,7 +281,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             NPC npc = Main.npc[index];
             float tileX = npc.Center.X / 16f - baseX;
             if (npc.active && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
-                Fail($"{ShotFiles[shotIndex]}: a zombie reached the upper floor without the mod");
+                Fail($"{ShotFiles[shotIndex]}: a goblin reached the upper floor without the mod");
             if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= HouseWidth)
                 allBelow = false;
         }
