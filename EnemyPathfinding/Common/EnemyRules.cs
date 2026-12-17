@@ -27,9 +27,9 @@ public static class EnemyRules
     /// <summary>Types that try a door but never get it open outside a Blood Moon (vanilla flag23).</summary>
     private static bool OpensDoorsOnlyInBloodMoon(int type)
     {
-        return type is 3 or 430 or 590 or 331 or 332 or 132 or 161 or (>= 186 and <= 189) or 200 or 223
+        return type is 3 or 590 or 331 or 332 or 132 or 161 or (>= 186 and <= 189) or 200 or 223
             or 320 or 321 or 319 or 21 or 324 or 323 or 322 or 44 or 196 or 167 or 77 or 197 or 202 or 203
-            or (>= 449 and <= 452) or 481 or 201 or 635;
+            or 201 or 635;
     }
 
     /// <summary>

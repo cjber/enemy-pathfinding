@@ -29,7 +29,7 @@ Configs: {
 
 		MaxPlansPerTick: {
 			Label: Route plans per tick
-			Tooltip: Most routes that may start in one game tick across all enemies. Enemies over the limit wait a tick and ask again. 60 ticks is one second.
+			Tooltip: Most routes that may start in one game tick across all enemies. Enemies over the limit wait a tick and ask again.
 		}
 
 		AvoidLiquids: {

@@ -287,7 +287,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (tileX < 0 || tileX >= Main.maxTilesX || tileY < 0 || tileY >= Main.maxTilesY)
             return false;
         Tile tile = Main.tile[tileX, tileY];
-        return tile.HasTile && IsDoorTile(tile.TileType);
+        return tile.HasTile && !tile.IsActuated && IsDoorTile(tile.TileType);
     }
 
     private static bool IsFloorTile(ushort tileType)
