@@ -218,6 +218,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         SetFlag(serverConfig, "Enabled", index != 1);
         SetFlag(clientConfig, "ShowPathDebug", index != 1);
         night = index >= DefaultShots;
+        if (night)
+            player.AddBuff(BuffID.Shine, 60 * 60 * 30);
         anyRouted = false;
         storeys = ShotFiles[index] == "lead-tower-house.png" ? 3 : 2;
         ResetSite();
@@ -480,7 +482,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             WorldGen.PlaceObject(baseX + 9, groundY - FloorHeight * 2 - 1, TileID.Beds, true, 0, 0, -1, 1);
         for (int floor = 0; floor < storeys; floor++)
         {
-            foreach (int x in new[] { 1, 4, 7, 11, 14 })
+            foreach (int x in new[] { 1, 3, 5, 7, 9, 11, 13, 14 })
                 WorldGen.PlaceTile(baseX + x, groundY - floor * FloorHeight - 4, TileID.Torches, true);
         }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
