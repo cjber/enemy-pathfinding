@@ -473,7 +473,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             // Stair platforms, each two tiles above the last.
             for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
                 Solid(x, baseRow + 2, TileID.Platforms);
-            for (int x = odd ? 8 : 1; x <= (odd ? 10 : 3); x++)
+            for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
                 Solid(x, baseRow + 4, TileID.Platforms);
         }
         // Windows let light in.
