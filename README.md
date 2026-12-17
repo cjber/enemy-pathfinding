@@ -21,10 +21,11 @@ Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Li
 
 Enable the mod and enter a world. No items or world setup are needed.
 
-- When a fighter-AI ground enemy is grounded, blocked and makes no progress toward the player for 30 ticks, the mod samples nearby tiles, plans a path over stand cells and steers the enemy along it.
-- The planner walks across floors and platforms, jumps up to the configured maximum jump height, steps off ledges to fall to the first floor below and keeps the enemy's body height clear of ceilings.
-- Steering follows waypoints with horizontal control, short jumps for uphill steps and air control to land on ledges. When the route ends, the enemy returns to normal vanilla AI.
-- Bosses, town NPCs, critters, flying enemies, enemies in liquids, confused enemies and enemies with custom non-fighter AI are left untouched.
+- When a fighter-AI ground enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, the mod samples nearby tiles, plans a path over stand cells and steers the enemy along it.
+- The planner walks across floors and platforms, jumps gaps up to three tiles wide and low obstacles, jumps up to the configured maximum jump height, drops up to the configured maximum drop height, avoids pools of liquid when enabled and keeps the enemy's body height clear of ceilings.
+- Steering follows waypoints with horizontal control, short jumps for uphill steps, jumps over gaps and air control to land on ledges. When the route ends, the enemy returns to normal vanilla AI.
+- Bosses, town NPCs, critters, flying enemies, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI are left untouched. Enemy types can be excluded in the settings, which is useful for modded enemies with special AI.
+- Failed route plans wait progressively longer before retrying, and routes are cleared when the world loads or an enemy changes target.
 
 Open **Settings > Mod Configuration > Enemy Pathfinding** to change these settings.
 
@@ -33,11 +34,15 @@ Open **Settings > Mod Configuration > Enemy Pathfinding** to change these settin
 | Enable enemy pathfinding | Server | On | On/Off | Turns stuck detection and routing on or off. |
 | Search range (tiles) | Server | 60 | 16 to 160 | How far from the player an enemy may plan a route. |
 | Maximum jump (tiles) | Server | 4 | 1 to 4 | Tallest ledge an enemy may plan to jump up. |
+| Maximum drop (tiles) | Server | 18 | 4 to 40 | Deepest ledge an enemy may plan to drop down. |
+| Stuck delay (ticks) | Server | 30 | 5 to 120 | How long an enemy must be blocked before it plans a route. |
+| Avoid liquids | Server | On | On/Off | Routes enemies around pools of water, lava, honey and shimmer. |
+| Excluded enemies | Server | Empty | Enemy list | Enemy types that Enemy Pathfinding never steers. |
 | Show path debug overlay | Client | Off | On/Off | Draws active routes and waypoints in the world. |
 
 ## Compatibility
 
-Works with tModLoader for Terraria 1.4.4 in single player and multiplayer. Install the mod on the host and on clients, because steering runs on both sides. The mod does not edit world tiles or save data, and it leaves enemy stats, damage and loot unchanged.
+Works with tModLoader for Terraria 1.4.4 in single player and multiplayer, including worlds with content from other mods. Install the mod on the host and on clients, because steering runs on both sides. Add enemy types from other mods to **Excluded enemies** if their AI should not be steered. The mod does not edit world tiles or save data, routes are held only in memory and nothing extra is written to world saves, and it leaves enemy stats, damage and loot unchanged.
 
 ## Screenshots
 
@@ -67,7 +72,7 @@ The zombie reaches the player on the bridge and the route ends.
 dotnet run --project tests
 ```
 
-`scripts/gate.sh` also runs the whitespace format check, builds the mod with tModLoader into `.tml-save` and packages `dist/enemy-pathfinding.tmod`. It fails when tModLoader is missing; set `TML_DIR` if tModLoader is not in the default Steam folder. `scripts/smoke.sh` starts a headless server on a fresh world, runs the mod's load checks and stops the server.
+`scripts/gate.sh` also runs the whitespace format check, builds the mod with tModLoader into `.tml-save` and packages `dist/enemy-pathfinding.tmod`. It fails when tModLoader is missing; set `TML_DIR` if tModLoader is not in the default Steam folder. `scripts/smoke.sh` starts a headless server on a fresh world, runs the mod's load checks and world routing checks, then stops the server.
 
 The pure planner and rules live in `EnemyPathfinding/Common/` and compile without tModLoader. `EnemyPathfinding/Common/EnemyPathfindingSystem.cs` samples world tiles, holds per-enemy route state, applies steering after vanilla AI in `GlobalNPC.PostAI` and draws the optional debug overlay. `EnemyPathfinding/Common/EnemyRules.cs` decides which enemies are eligible.
 
