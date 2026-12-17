@@ -27,6 +27,10 @@ public class EnemyPathfindingConfig : ModConfig
     [Range(5, 120)]
     public int StuckTicks { get; set; } = 30;
 
+    [DefaultValue(2)]
+    [Range(1, 16)]
+    public int MaxPlansPerTick { get; set; } = 2;
+
     [DefaultValue(true)]
     public bool AvoidLiquids { get; set; } = true;
 

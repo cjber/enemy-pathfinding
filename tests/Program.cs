@@ -538,6 +538,39 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("enemy that takes no damage is skipped", !Eligible(dontTakeDamage: true));
 }
 
+// ---------- Doors ----------
+
+{
+    var doorGrid = FlatGrid();
+    FillColumn(doorGrid, 15, 5, 19);
+    FillColumn(doorGrid, 15, 17, 19, TileKind.Door);
+    var doorSettings = new PathSettings(BodyHeight: 3, MaxJump: 4, MaxFall: 18, GoalRadiusX: 0, GoalRadiusY: 0);
+    Check("door cell lets a body through but is not a floor", !doorGrid.BlocksBody(15, 18) && !doorGrid.IsFloor(15, 18));
+    List<TilePoint> viaDoor = GridPathfinder.FindPath(doorGrid, new TilePoint(10, 19), new TilePoint(20, 19), doorSettings);
+    Check("path runs through a passable door", viaDoor.Count > 0 && viaDoor.Exists(p => p.X == 15) && PathIsValid(doorGrid, viaDoor, 3));
+
+    FillColumn(doorGrid, 15, 17, 19);
+    List<TilePoint> viaWall = GridPathfinder.FindPath(doorGrid, new TilePoint(10, 19), new TilePoint(20, 19), doorSettings);
+    Check("the same door as a wall blocks the path", viaWall.Count == 0);
+
+    Check("an unlisted fighter opens doors", EnemyRules.CanPassClosedDoors(26, false, false));
+    Check("a modded fighter type opens doors", EnemyRules.CanPassClosedDoors(5000, false, false));
+    Check("a fighter that ignores doors treats them as walls", !EnemyRules.CanPassClosedDoors(47, true, false) && !EnemyRules.CanPassClosedDoors(216, true, false) && !EnemyRules.CanPassClosedDoors(500, true, false));
+    Check("a zombie only opens doors in a Blood Moon", !EnemyRules.CanPassClosedDoors(3, false, false) && EnemyRules.CanPassClosedDoors(3, true, false));
+    Check("a Blood Moon zombie stays shut out in the for the worthy seed", !EnemyRules.CanPassClosedDoors(3, true, true));
+    Check("door ranges are inclusive at both ends", !EnemyRules.CanPassClosedDoors(214, false, false) && !EnemyRules.CanPassClosedDoors(220, false, false) && EnemyRules.CanPassClosedDoors(221, false, false));
+}
+
+// ---------- PlanBudget ----------
+
+{
+    var budget = new PlanBudget();
+    Check("budget allows plans up to the cap in one tick", budget.TryTake(10, 2) && budget.TryTake(10, 2));
+    Check("budget refuses plans over the cap in the same tick", !budget.TryTake(10, 2));
+    Check("budget resets on the next tick", budget.TryTake(11, 2));
+    Check("budget treats a cap below one as one", new PlanBudget().TryTake(1, 0) && !budget.TryTake(11, 0));
+}
+
 Console.WriteLine();
 Console.WriteLine(failures == 0 ? $"All {passes} checks passed." : $"{failures} check(s) failed, {passes} passed.");
 return failures == 0 ? 0 : 1;

@@ -12,9 +12,36 @@ namespace EnemyPathfinding.Common;
 
 public sealed class EnemyPathfindingGlobalNPC : GlobalNPC
 {
+    public override bool InstancePerEntity => true;
+
+    // Route state belongs to the enemy instance, so a slot reused by a new spawn never inherits it.
+    internal readonly NavigatorSlot Slot = new();
+
     public override void PostAI(NPC npc)
     {
-        ModContent.GetInstance<EnemyPathfindingSystem>().Steer(npc);
+        ModContent.GetInstance<EnemyPathfindingSystem>().Steer(npc, Slot);
+    }
+}
+
+internal sealed class NavigatorSlot
+{
+    public readonly NavigatorState State = new();
+    public readonly StuckTracker Tracker = new();
+    public int LastNpcType = -1;
+    public int LastTarget = -1;
+    public float ObservedSpeed;
+    public int ActiveStuckTicks;
+    public int ActiveTicks;
+
+    public void Reset()
+    {
+        State.Reset();
+        Tracker.Reset();
+        LastNpcType = -1;
+        LastTarget = -1;
+        ObservedSpeed = 0f;
+        ActiveStuckTicks = 0;
+        ActiveTicks = 0;
     }
 }
 
@@ -26,89 +53,45 @@ public sealed class EnemyPathfindingSystem : ModSystem
 {
     private const byte LiquidHazardAmount = 64;
 
-    private sealed class Slot
-    {
-        public readonly NavigatorState State = new();
-        public readonly StuckTracker Tracker = new();
-        public int LastNpcType = -1;
-        public int LastTarget = -1;
-        public float ObservedSpeed;
-        public int ActiveStuckTicks;
-        public int ActiveTicks;
-
-        public void Reset()
-        {
-            State.Reset();
-            Tracker.Reset();
-            LastNpcType = -1;
-            LastTarget = -1;
-            ObservedSpeed = 0f;
-            ActiveStuckTicks = 0;
-            ActiveTicks = 0;
-        }
-    }
-
-    private Slot[] slots = Array.Empty<Slot>();
+    private readonly PlanBudget planBudget = new();
 
     public int ActiveRouteCount
     {
         get
         {
             int count = 0;
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < Main.maxNPCs; i++)
             {
-                if (slots[i] != null && slots[i].State.Active)
+                if (Main.npc[i].active && Main.npc[i].GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot.State.Active)
                     count++;
             }
             return count;
         }
     }
 
-    public override void OnWorldLoad()
-    {
-        ResetAllSlots();
-    }
-
-    public override void OnWorldUnload()
-    {
-        ResetAllSlots();
-    }
-
-    private void ResetAllSlots()
-    {
-        for (int i = 0; i < slots.Length; i++)
-            slots[i]?.Reset();
-    }
-
     /// <summary>Called from GlobalNPC.PostAI after vanilla AI has set the enemy's velocity for this tick.</summary>
-    public void Steer(NPC npc)
+    internal void Steer(NPC npc, NavigatorSlot slot)
     {
-        EnsureSlots();
-        int slotIndex = npc.whoAmI;
-        if (slotIndex < 0 || slotIndex >= slots.Length)
-            return;
-
-        Slot slot = slots[slotIndex];
         slot.State.Tick();
 
         EnemyPathfindingConfig config = ModContent.GetInstance<EnemyPathfindingConfig>();
         if (!config.Enabled || !IsEligible(npc, IsExcluded(config, npc.type)))
         {
-            ResetSlot(slot);
+            slot.Reset();
             return;
         }
 
         int target = npc.target;
         if (target < 0 || target >= Main.maxPlayers)
         {
-            ResetSlot(slot);
+            slot.Reset();
             return;
         }
 
         Player player = Main.player[target];
         if (!player.active || player.dead || player.ghost)
         {
-            ResetSlot(slot);
+            slot.Reset();
             return;
         }
 
@@ -129,6 +112,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         bool pursuing = distance <= rangePixels && MathF.Abs(dx) <= rangePixels;
 
         bool grounded = IsGrounded(npc);
+        bool doorsPassable = EnemyRules.CanPassClosedDoors(npc.type, Main.bloodMoon, Main.getGoodWorld);
         bool blocked = npc.collideX || (grounded && MathF.Abs(npc.velocity.X) < 0.1f);
 
         if (slot.LastNpcType != npc.type)
@@ -152,7 +136,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
             if (!stuck || slot.State.CooldownTicks > 0)
                 return;
 
-            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, config.MaxFallTiles, config.AvoidLiquids, out List<TilePoint> path, out TilePoint goal))
+            if (!planBudget.TryTake(Main.GameUpdateCount, config.MaxPlansPerTick))
+                return;
+
+            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, config.MaxFallTiles, config.AvoidLiquids, doorsPassable, out List<TilePoint> path, out TilePoint goal))
             {
                 if (path.Count >= 2)
                 {
@@ -177,10 +164,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 return;
         }
 
-        FollowPath(npc, player, slot, pursuing, grounded, speed);
+        FollowPath(npc, player, slot, pursuing, grounded, doorsPassable, speed);
     }
 
-    private void FollowPath(NPC npc, Player player, Slot slot, bool pursuing, bool grounded, float speed)
+    private void FollowPath(NPC npc, Player player, NavigatorSlot slot, bool pursuing, bool grounded, bool doorsPassable, float speed)
     {
         slot.ActiveTicks++;
 
@@ -218,7 +205,11 @@ public sealed class EnemyPathfindingSystem : ModSystem
         int direction = PathSteering.DirectionTo(npc.Center.X, waypointX);
         int rise = PathSteering.RiseTiles(npc.Bottom.Y, waypoint);
 
-        if (grounded && npc.collideX && !PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint))
+        // Vanilla opens a door only after it has pushed on it for a couple of seconds, so pressing
+        // against a door the route leads through is progress, not a stall, and jumping would not help.
+        bool atDoor = doorsPassable && direction != 0 && ClosedDoorAhead(npc, direction);
+
+        if (grounded && npc.collideX && !atDoor && !PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint))
         {
             slot.ActiveStuckTicks++;
             if (slot.ActiveStuckTicks >= 40)
@@ -236,7 +227,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             slot.ActiveStuckTicks--;
         }
 
-        bool jumpNow = grounded && PathSteering.ShouldJump(grounded, npc.collideX, npc.Center.X, npc.Bottom.Y, waypoint, npc.gravity);
+        bool jumpNow = grounded && !atDoor && PathSteering.ShouldJump(grounded, npc.collideX, npc.Center.X, npc.Bottom.Y, waypoint, npc.gravity);
         float moveSpeed = grounded && !jumpNow ? speed : MathF.Max(speed * 1.5f, 2.0f);
 
         if (direction != 0)
@@ -280,6 +271,25 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return tile.HasTile && !tile.IsActuated && IsFloorTile(tile.TileType);
     }
 
+    private static bool IsDoorTile(ushort tileType)
+    {
+        return tileType == TileID.TallGateClosed || TileLoader.IsClosedDoor(tileType);
+    }
+
+    /// <summary>
+    /// The tile vanilla fighter AI checks for a door: 15 pixels past the centre in the walking
+    /// direction, one tile above the feet row (NPC.AI_003_Fighters).
+    /// </summary>
+    private static bool ClosedDoorAhead(NPC npc, int direction)
+    {
+        int tileX = (int)((npc.Center.X + 15f * direction) / PathSteering.TileSize);
+        int tileY = (int)((npc.Bottom.Y - 15f) / PathSteering.TileSize) - 1;
+        if (tileX < 0 || tileX >= Main.maxTilesX || tileY < 0 || tileY >= Main.maxTilesY)
+            return false;
+        Tile tile = Main.tile[tileX, tileY];
+        return tile.HasTile && IsDoorTile(tile.TileType);
+    }
+
     private static bool IsFloorTile(ushort tileType)
     {
         if (tileType < TileID.Sets.Platforms.Length && TileID.Sets.Platforms[tileType])
@@ -287,8 +297,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return tileType < Main.tileSolid.Length && Main.tileSolid[tileType];
     }
 
-    private static TileKind ClassifyTile(ushort tileType)
+    private static TileKind ClassifyTile(ushort tileType, bool doorsPassable)
     {
+        if (doorsPassable && IsDoorTile(tileType))
+            return TileKind.Door;
         bool isPlatform = tileType < TileID.Sets.Platforms.Length && TileID.Sets.Platforms[tileType];
         bool isSolid = tileType < Main.tileSolid.Length && Main.tileSolid[tileType];
         bool solidTop = tileType < Main.tileSolidTop.Length && Main.tileSolidTop[tileType];
@@ -337,7 +349,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return Math.Abs(playerTileX - goal.X) > 6 || Math.Abs(playerFeetTileY - goal.Y) > 6;
     }
 
-    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, int maxFallTiles, bool avoidLiquids, out List<TilePoint> path, out TilePoint goalStand)
+    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, int maxFallTiles, bool avoidLiquids, bool doorsPassable, out List<TilePoint> path, out TilePoint goalStand)
     {
         int npcTileX = (int)MathF.Floor(npc.Center.X / PathSteering.TileSize);
         int npcFeetTileY = (int)MathF.Floor((npc.Bottom.Y - 1f) / PathSteering.TileSize);
@@ -356,6 +368,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             maxJumpTiles,
             maxFallTiles,
             avoidLiquids,
+            doorsPassable,
             out path,
             out goalStand);
     }
@@ -375,6 +388,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         int maxJumpTiles,
         int maxFallTiles,
         bool avoidLiquids,
+        bool doorsPassable,
         out List<TilePoint> path,
         out TilePoint goalStand)
     {
@@ -397,7 +411,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             for (int y = top; y <= bottom; y++)
             {
                 Tile tile = Main.tile[x, y];
-                TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType) : TileKind.Empty;
+                TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType, doorsPassable) : TileKind.Empty;
                 grid.Set(x, y, kind);
                 if (avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount)
                     grid.SetHazard(x, y, true);
@@ -453,10 +467,12 @@ public sealed class EnemyPathfindingSystem : ModSystem
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer);
         try
         {
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < Main.maxNPCs; i++)
             {
-                Slot slot = slots[i];
-                if (slot == null || !slot.State.Active)
+                if (!Main.npc[i].active)
+                    continue;
+                NavigatorSlot slot = Main.npc[i].GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot;
+                if (!slot.State.Active)
                     continue;
 
                 IReadOnlyList<TilePoint> path = slot.State.Path;
@@ -510,25 +526,5 @@ public sealed class EnemyPathfindingSystem : ModSystem
     private static Vector2 WaypointCenter(TilePoint waypoint)
     {
         return new Vector2(waypoint.X * PathSteering.TileSize + PathSteering.TileSize * 0.5f, waypoint.Y * PathSteering.TileSize + PathSteering.TileSize * 0.5f);
-    }
-
-    private void EnsureSlots()
-    {
-        if (slots.Length == Main.maxNPCs)
-            return;
-        slots = new Slot[Main.maxNPCs];
-        for (int i = 0; i < slots.Length; i++)
-            slots[i] = new Slot();
-    }
-
-    private static void ResetSlot(Slot slot)
-    {
-        slot.State.Reset();
-        slot.Tracker.Reset();
-        slot.LastNpcType = -1;
-        slot.LastTarget = -1;
-        slot.ObservedSpeed = 0f;
-        slot.ActiveStuckTicks = 0;
-        slot.ActiveTicks = 0;
     }
 }

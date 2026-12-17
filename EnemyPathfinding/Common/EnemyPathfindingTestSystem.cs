@@ -46,6 +46,7 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
             Check("maximum jump defaults to 4 tiles", config.MaxJumpTiles == 4);
             Check("maximum drop defaults to 18 tiles", config.MaxFallTiles == 18);
             Check("stuck delay defaults to 30 ticks", config.StuckTicks == 30);
+            Check("route plans per tick default to 2", config.MaxPlansPerTick == 2);
             Check("liquid avoidance defaults to on", config.AvoidLiquids);
             Check("excluded enemies defaults to empty", config.ExcludedNpcs != null && config.ExcludedNpcs.Count == 0);
         }
@@ -66,6 +67,8 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         Check("maximum drop tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.MaxFallTiles.Tooltip"));
         Check("stuck delay label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.StuckTicks.Label"));
         Check("stuck delay tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.StuckTicks.Tooltip"));
+        Check("route plans per tick label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.MaxPlansPerTick.Label"));
+        Check("route plans per tick tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.MaxPlansPerTick.Tooltip"));
         Check("liquid avoidance label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.AvoidLiquids.Label"));
         Check("liquid avoidance tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.AvoidLiquids.Tooltip"));
         Check("excluded enemies label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.ExcludedNpcs.Label"));
@@ -114,7 +117,7 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
                 SetTile(x, y, stone);
         }
         bool ledgePlanned = system.TryPlanRoute(
-            arenaX + 4, baseY - 1, arenaX + 13, baseY - 4, 3, 3, 60, 4, 18, true,
+            arenaX + 4, baseY - 1, arenaX + 13, baseY - 4, 3, 3, 60, 4, 18, true, false,
             out List<TilePoint> ledgePath,
             out TilePoint ledgeGoal);
         check(
@@ -131,7 +134,7 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
             SetTile(x, baseY, stone);
         }
         bool gapPlanned = system.TryPlanRoute(
-            arenaX + 4, baseY - 1, arenaX + 18, baseY - 1, 3, 3, 60, 4, 18, true,
+            arenaX + 4, baseY - 1, arenaX + 18, baseY - 1, 3, 3, 60, 4, 18, true, false,
             out List<TilePoint> gapPath,
             out _);
         check("world planner jumps a gap in the floor", gapPlanned && HasLongStep(gapPath));
@@ -143,7 +146,7 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         for (int x = arenaX + 8; x <= arenaX + 12; x++)
             SetTile(x, baseY, platform);
         bool platformPlanned = system.TryPlanRoute(
-            arenaX + 4, baseY - 1, arenaX + 18, baseY - 1, 3, 3, 60, 4, 18, true,
+            arenaX + 4, baseY - 1, arenaX + 18, baseY - 1, 3, 3, 60, 4, 18, true, false,
             out List<TilePoint> platformPath,
             out _);
         check(
@@ -157,17 +160,55 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         for (int x = arenaX + 8; x <= arenaX + 15; x++)
             SetLiquid(x, baseY - 1, 255);
         bool avoided = system.TryPlanRoute(
-            arenaX + 4, baseY - 1, arenaX + 22, baseY - 1, 3, 3, 60, 4, 18, true,
+            arenaX + 4, baseY - 1, arenaX + 22, baseY - 1, 3, 3, 60, 4, 18, true, false,
             out List<TilePoint> avoidedPath,
             out _);
         bool crossed = system.TryPlanRoute(
-            arenaX + 4, baseY - 1, arenaX + 22, baseY - 1, 3, 3, 60, 4, 18, false,
+            arenaX + 4, baseY - 1, arenaX + 22, baseY - 1, 3, 3, 60, 4, 18, false, false,
             out List<TilePoint> crossedPath,
             out _);
         check("world planner avoids a wide liquid pool", !avoided && avoidedPath.Count == 0);
         check("world planner crosses liquid when avoidance is off", crossed && crossedPath.Count >= 2);
 
+        // Door: a closed door in a wall is a route for door openers and a wall for the rest.
         ClearArena(arenaX - 4, top, width + 8, 50);
+        for (int x = arenaX; x < arenaX + width; x++)
+            SetTile(x, baseY, stone);
+        for (int y = baseY - 13; y < baseY; y++)
+            SetTile(arenaX + 20, y, stone);
+        for (int y = baseY - 3; y < baseY; y++)
+            SetTile(arenaX + 20, y, TileID.ClosedDoor);
+        bool doorPlanned = system.TryPlanRoute(
+            arenaX + 15, baseY - 1, arenaX + 25, baseY - 1, 3, 3, 60, 4, 18, true, true,
+            out List<TilePoint> doorPath,
+            out _);
+        bool doorBlocked = system.TryPlanRoute(
+            arenaX + 15, baseY - 1, arenaX + 25, baseY - 1, 3, 3, 60, 4, 18, true, false,
+            out List<TilePoint> blockedPath,
+            out _);
+        check("world planner routes through a closed door for door openers", doorPlanned && doorPath.Exists(p => p.X == arenaX + 20));
+        check("world planner treats a closed door as a wall otherwise", !doorBlocked && blockedPath.Count == 0);
+
+        ClearArena(arenaX - 4, top, width + 8, 50);
+
+        // Slot reuse: a fresh spawn in a freed NPC slot must not inherit the dead enemy's route.
+        int first = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("EnemyPathfindingTest"), (arenaX + 5) * 16, (baseY - 5) * 16, NPCID.Zombie);
+        if (first >= 0 && first < Main.maxNPCs)
+        {
+            NavigatorSlot slot = Main.npc[first].GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot;
+            slot.State.SetPath(new List<TilePoint> { new(arenaX, baseY - 1), new(arenaX + 3, baseY - 1) }, new TilePoint(arenaX + 3, baseY - 1));
+            bool routed = system.ActiveRouteCount == 1;
+            Main.npc[first].active = false;
+            int second = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("EnemyPathfindingTest"), (arenaX + 6) * 16, (baseY - 5) * 16, NPCID.Zombie);
+            check(
+                "a new spawn in a freed slot starts without a route",
+                routed && second == first && !Main.npc[second].GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot.State.Active && system.ActiveRouteCount == 0);
+            Main.npc[second].active = false;
+        }
+        else
+        {
+            check("test zombie spawned for the slot reuse check", false);
+        }
     }
 
     private static void ClearArena(int left, int top, int width, int height)
