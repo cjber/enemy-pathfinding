@@ -464,7 +464,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
         float pixelHeight = pixel.Height;
         SpriteBatch spriteBatch = Main.spriteBatch;
         Vector2 screenOffset = Main.screenPosition;
-        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer);
+        // The game view matrix carries the zoom, so the route stays on the tiles at any zoom level.
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
         try
         {
             for (int i = 0; i < Main.maxNPCs; i++)

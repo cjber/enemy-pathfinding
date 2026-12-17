@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(TmlDir)/tMLMod.targets" />
+  <PropertyGroup>
+    <AssemblyName>EnemyPathfindingCapture</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TmlDir Condition="'$(TmlDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/tModLoader</TmlDir>
+  </PropertyGroup>
+</Project>

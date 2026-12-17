@@ -5,9 +5,9 @@ Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that routes stuck hosti
 [![CI](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml/badge.svg)](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cjber/enemy-pathfinding)](https://github.com/cjber/enemy-pathfinding/releases)
 
-![A zombie routed around a wall by floating steps and a bridge to reach the player](docs/screenshots/in-game.png)
+![Goblin peons routing through the door and up platform stairs of a two-storey wooden house, with the green route overlay](docs/screenshots/house-route.png)
 
-A zombie that was blocked by a wall follows the planned route up floating steps and across a bridge to reach the player. The green line is the path debug overlay.
+Goblin peons open the front door, walk to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay.
 
 ## Install
 
@@ -48,23 +48,11 @@ Works with tModLoader for Terraria 1.4.4 in single player and multiplayer, inclu
 
 ## Screenshots
 
-These captures come from a tModLoader client running the built mod in an isolated test arena. A scratch-only helper mod placed the arena and spawned the zombie; the path came from the mod's own planner and steering, with the path debug overlay turned on in the client config.
+These captures come from a tModLoader client running the built mod. A test-only helper mod in `tests/capture/` builds the house, spawns the peons and saves the frame; the route comes from the mod's own planner and steering.
 
-![A zombie at the wall before the route starts](docs/screenshots/arena.png)
+![Goblin peons standing under the upper floor of the house with the mod turned off](docs/screenshots/house-stuck.png)
 
-The zombie starts on the ground beside the wall, with the player on the bridge above.
-
-![A zombie routed around the wall with the path debug overlay](docs/screenshots/route.png)
-
-The debug overlay shows the planned route away from the wall, up the floating steps and across the bridge.
-
-![The zombie climbing the floating steps toward the bridge](docs/screenshots/climbing.png)
-
-The zombie follows the waypoints up the floating steps.
-
-![The zombie reaches the player on the bridge](docs/screenshots/arrived.png)
-
-The zombie reaches the player on the bridge and the route ends.
+The same house with Enemy Pathfinding turned off: the peons walk in, stand under the player and never find the stairs.
 
 ## Development
 
@@ -75,6 +63,8 @@ dotnet run --project tests
 ```
 
 `scripts/gate.sh` also runs the whitespace format check, builds the mod with tModLoader into `.tml-save` and packages `dist/enemy-pathfinding.tmod`. It fails when tModLoader is missing; set `TML_DIR` if tModLoader is not in the default Steam folder. `scripts/smoke.sh` starts a headless server on a fresh world, runs the mod's load checks and world routing checks, then stops the server.
+
+`scripts/capture.sh` rebuilds every image in `docs/screenshots` on its own Xvfb display with the capture helper. Run it after the gate.
 
 The pure planner and rules live in `EnemyPathfinding/Common/` and compile without tModLoader. `EnemyPathfinding/Common/EnemyPathfindingSystem.cs` samples world tiles, holds per-enemy route state, applies steering after vanilla AI in `GlobalNPC.PostAI` and draws the optional debug overlay. `EnemyPathfinding/Common/EnemyRules.cs` decides which enemies are eligible.
 

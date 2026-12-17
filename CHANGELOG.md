@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- The path debug overlay now lines up with the world at any zoom level.
+
+### Changed
+
+- New pixel art icon: a single zombie.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

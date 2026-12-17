@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the headless tModLoader server on a fresh small world, waits for the mod load checks, then stops it.
 set -euo pipefail
+export SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null # every game, server and Steam started here stays silent
 cd "$(dirname "$0")/.."
 tml=${TML_DIR:-${TMODLOADER_PATH:-$HOME/.local/share/Steam/steamapps/common/tModLoader}}
 # tModLoader loads FNA3D and SDL2 from its own Native folder, as its launcher does; CI runners have no system SDL2.

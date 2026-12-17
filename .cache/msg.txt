@@ -1,0 +1,8 @@
+Gallery captures, capture script and helper, overlay zoom fix, new icon
+
+Add scripts/capture.sh and a test-only capture helper that stage a furnished
+house with and without the mod, add a store gallery, align the path overlay
+at any zoom level and redraw the icon as a zombie bust.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UkMWs1HheQoupEtDCzPuYh
