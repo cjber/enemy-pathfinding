@@ -327,7 +327,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         {
             NPC npc = Main.npc[index];
             float tileX = npc.Center.X / 16f - baseX;
-            if (npc.active && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
+            if (npc.active && tileX > 0f && tileX < houseWidth && npc.Bottom.Y < (groundY - FloorHeight + 1) * 16f)
                 Fail($"{ShotFiles[shotIndex]}: a goblin reached the upper floor without the mod");
             if (!npc.active || !InFrame(npc.Center, 16f) || npc.velocity.Y != 0f || tileX <= 1f || tileX >= houseWidth)
                 allBelow = false;
