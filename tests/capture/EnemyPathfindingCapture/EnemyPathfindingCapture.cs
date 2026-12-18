@@ -62,7 +62,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     int timer;
     bool waitingForSave;
     int stuckTicks;
-    readonly List<string> unclear = new();
     int baseX;
     int groundY;
     Vector2 cameraFocus;
@@ -192,10 +191,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
         else if (timer > ShotTimeout || (night && timer > 1500 && !anyRouted))
         {
-            // Save the frame anyway so it can be judged; the run still fails at the end.
-            unclear.Add(ShotFiles[shotIndex]);
-            Mod.Logger.Warn($"{Prefix} UNCLEAR {ShotFiles[shotIndex]} never reached a clean composition");
-            waitingForSave = true;
+            // No frame is saved: a composition that never showed its point must not land.
+            Fail($"{ShotFiles[shotIndex]} never reached a clean composition");
         }
     }
 
@@ -261,7 +258,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Main.dayTime = !night;
         Main.dayRate = 0.0;
         Main.time = 16200.0;
-        Main.bloodMoon = night;
+        Main.bloodMoon = false;
         Main.eclipse = false;
         Main.pumpkinMoon = false;
         Main.snowMoon = false;
@@ -310,10 +307,36 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             if (!npc.active || !InFrame(npc.Center, 16f) || !Routed(npc))
                 continue;
             float tileX = npc.Center.X / 16f - baseX;
-            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
+            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f && OnRoute(npc))
                 return true;
         }
         return false;
+    }
+
+    /// <summary>True when the enemy is within 2 tiles of the route still ahead of it and that route shows at least three waypoints.</summary>
+    bool OnRoute(NPC npc)
+    {
+        object state = stateField.GetValue(slotField.GetValue(npc.GetGlobalNPC(pathGlobal)));
+        var points = (System.Collections.IList)state.GetType().GetProperty("Path").GetValue(state);
+        var path = new List<Vector2>();
+        foreach (object point in points)
+        {
+            Type type = point.GetType();
+            path.Add(new Vector2((int)type.GetProperty("X").GetValue(point) * 16f + 8f, (int)type.GetProperty("Y").GetValue(point) * 16f + 8f));
+        }
+        int start = (int)state.GetType().GetProperty("WaypointIndex").GetValue(state);
+        if (path.Count - start < 3)
+            return false;
+        float best = float.MaxValue;
+        for (int i = start; i + 1 < path.Count; i++)
+        {
+            Vector2 from = path[i];
+            Vector2 to = path[i + 1];
+            Vector2 span = to - from;
+            float along = span.LengthSquared() > 0f ? MathHelper.Clamp(Vector2.Dot(npc.Center - from, span) / span.LengthSquared(), 0f, 1f) : 0f;
+            best = Math.Min(best, Vector2.Distance(npc.Center, from + span * along));
+        }
+        return best <= 32f;
     }
 
     /// <summary>
@@ -342,25 +365,18 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     /// </summary>
     bool LeadReady()
     {
-        int routed = 0;
-        bool high = false;
-        bool atDoor = false;
+        bool climbing = false;
         foreach (int index in hostiles)
         {
             NPC npc = Main.npc[index];
-            if (!npc.active || !InFrame(npc.Center, 10f))
+            if (!npc.active || !InFrame(npc.Center, 10f) || !Routed(npc))
                 continue;
-            float tileX = npc.Center.X / 16f - baseX;
-            if (tileX > -4f && tileX < 4f)
-                atDoor = true;
-            if (!Routed(npc))
-                continue;
-            routed++;
             anyRouted = true;
-            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f)
-                high = true;
+            // Past the first floor gap: standing on the second floor or higher, still following the line.
+            if (npc.Bottom.Y <= (groundY - FloorHeight) * 16f + 4f && OnRoute(npc))
+                climbing = true;
         }
-        return routed >= 2 && high && atDoor;
+        return climbing;
     }
 
     void LogHostiles()
@@ -523,7 +539,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         for (int floor = 0; floor < storeys; floor++)
         {
             // A few wall torches where a player would hang them; the day house keeps its even row.
-            int[] torchXs = night ? new[] { 6, 16, 23 } : new[] { 1, 3, 5, 7, 9, 11, 13, 14 };
+            int[] torchXs = night ? new[] { 6, 16, 23 } : new[] { 3, 8, 13 };
             foreach (int x in torchXs)
                 WorldGen.PlaceTile(baseX + x, groundY - floor * FloorHeight - 4, TileID.Torches, true);
         }
@@ -642,11 +658,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         shotIndex = -1;
         if (++savedCount < ShotFiles.Length)
             return;
-        if (unclear.Count > 0)
-        {
-            Fail("unclear compositions: " + string.Join(", ", unclear));
-            return;
-        }
         done = true;
         Mod.Logger.Info($"{Prefix} DONE");
         Main.instance.Exit();
