@@ -1,6 +1,23 @@
 {
   "name": "Enemy Pathfinding",
   "summary": "Routes stuck hostile ground enemies around walls, cliffs and pits to reach the player.",
-  "categories": ["Gameplay", "Utility"],
-  "game_versions": ["1.4.4"]
+  "categories": [
+    "Gameplay",
+    "Utility"
+  ],
+  "game_versions": [
+    "1.4.4"
+  ],
+  "gallery": [
+    {
+      "file": "docs/screenshots/lead-tower-house.png",
+      "title": "Up through the house",
+      "description": "Zombies work out a route up through your house to reach you, shown here with the path overlay on."
+    },
+    {
+      "file": "docs/screenshots/house-stuck.png",
+      "title": "Without the mod",
+      "description": "A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs."
+    }
+  ]
 }

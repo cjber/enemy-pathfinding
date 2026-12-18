@@ -13,16 +13,22 @@ public enum TileKind : byte
 }
 
 /// <summary>
-/// World-tile-aligned snapshot of the tiles around an enemy. Solid tiles block bodies and floors,
-/// platforms are passable for bodies but can be stood on, closed doors an enemy can open are passable
-/// for bodies but never a floor, and hazard cells (liquids) are avoided like solids. Out-of-bounds tiles act as solid so paths never leave the sampled area.
+/// World-tile-aligned view of the tiles around an enemy, read through a lookup the first time a
+/// search touches each tile, so the cost follows the cells the search visits. Solid tiles block
+/// bodies and floors, platforms are passable for bodies but can be stood on, closed doors an enemy
+/// can open are passable for bodies but never a floor, and hazard cells (liquids) are avoided like
+/// solids. Out-of-bounds tiles act as solid so paths never leave the area.
 /// </summary>
 public sealed class PathGrid
 {
-    private readonly TileKind[] cells;
-    private readonly bool[] hazards;
+    private const byte Read = 0x10;
+    private const byte HazardBit = 0x20;
+    private const byte KindMask = 0x0F;
 
-    public PathGrid(int originX, int originY, int width, int height)
+    private readonly byte[] cache;
+    private readonly Func<int, int, (TileKind Kind, bool Hazard)> lookup;
+
+    public PathGrid(int originX, int originY, int width, int height, Func<int, int, (TileKind Kind, bool Hazard)> lookup)
     {
         if (width <= 0)
             throw new ArgumentOutOfRangeException(nameof(width));
@@ -33,8 +39,8 @@ public sealed class PathGrid
         OriginY = originY;
         Width = width;
         Height = height;
-        cells = new TileKind[width * height];
-        hazards = new bool[width * height];
+        this.lookup = lookup;
+        cache = new byte[width * height];
     }
 
     public int OriginX { get; }
@@ -45,32 +51,7 @@ public sealed class PathGrid
 
     public int Height { get; }
 
-    public TileKind Get(int x, int y)
-    {
-        int localX = x - OriginX;
-        int localY = y - OriginY;
-        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
-            return TileKind.Solid;
-        return cells[localY * Width + localX];
-    }
-
-    public void Set(int x, int y, TileKind kind)
-    {
-        int localX = x - OriginX;
-        int localY = y - OriginY;
-        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
-            return;
-        cells[localY * Width + localX] = kind;
-    }
-
-    public void SetHazard(int x, int y, bool hazard)
-    {
-        int localX = x - OriginX;
-        int localY = y - OriginY;
-        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
-            return;
-        hazards[localY * Width + localX] = hazard;
-    }
+    public TileKind Get(int x, int y) => (TileKind)(Cell(x, y) & KindMask);
 
     public bool IsHazard(int x, int y)
     {
@@ -78,15 +59,37 @@ public sealed class PathGrid
         int localY = y - OriginY;
         if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
             return false;
-        return hazards[localY * Width + localX];
+        return (Cell(x, y) & HazardBit) != 0;
     }
 
-    public bool BlocksBody(int x, int y) => Get(x, y) == TileKind.Solid || IsHazard(x, y);
+    public bool BlocksBody(int x, int y)
+    {
+        byte cell = Cell(x, y);
+        return (cell & KindMask) == (byte)TileKind.Solid || (cell & HazardBit) != 0;
+    }
 
     public bool IsFloor(int x, int y)
     {
-        TileKind kind = Get(x, y);
+        TileKind kind = (TileKind)(Cell(x, y) & KindMask);
         return kind == TileKind.Solid || kind == TileKind.Platform;
+    }
+
+    private byte Cell(int x, int y)
+    {
+        int localX = x - OriginX;
+        int localY = y - OriginY;
+        if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
+            return Read | (byte)TileKind.Solid;
+
+        int index = localY * Width + localX;
+        byte cell = cache[index];
+        if (cell == 0)
+        {
+            (TileKind kind, bool hazard) = lookup(x, y);
+            cell = (byte)(Read | (byte)kind | (hazard ? HazardBit : 0));
+            cache[index] = cell;
+        }
+        return cell;
     }
 
     /// <summary>

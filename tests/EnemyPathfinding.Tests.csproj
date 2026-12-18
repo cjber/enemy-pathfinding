@@ -7,6 +7,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="capture/**/*.cs" />
     <Compile Include="../EnemyPathfinding/Common/EnemyRules.cs" Link="EnemyRules.cs" />
     <Compile Include="../EnemyPathfinding/Common/PathGrid.cs" Link="PathGrid.cs" />
     <Compile Include="../EnemyPathfinding/Common/GridPathfinder.cs" Link="GridPathfinder.cs" />

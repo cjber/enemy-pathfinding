@@ -1,0 +1,4 @@
+displayName = Enemy Pathfinding Capture Helper
+author = cjber
+version = 0.0.1
+side = Client

@@ -398,25 +398,20 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (Math.Abs(goalTileX - startTileX) > rangeTiles || Math.Abs(goalFeetTileY - startFeetTileY) > rangeTiles)
             return false;
 
-        int left = Math.Max(0, Math.Min(startTileX, goalTileX) - 8);
-        int right = Math.Min(Main.maxTilesX - 1, Math.Max(startTileX, goalTileX) + 8);
-        int top = Math.Max(0, Math.Min(startFeetTileY, goalFeetTileY) - 14);
-        int bottom = Math.Min(Main.maxTilesY - 1, Math.Max(startFeetTileY, goalFeetTileY) + 24);
+        (int boundsLeft, int boundsRight, int boundsTop, int boundsBottom) = GridPathfinder.SampleBounds(startTileX, startFeetTileY, goalTileX, goalFeetTileY, rangeTiles);
+        int left = Math.Max(0, boundsLeft);
+        int right = Math.Min(Main.maxTilesX - 1, boundsRight);
+        int top = Math.Max(0, boundsTop);
+        int bottom = Math.Min(Main.maxTilesY - 1, boundsBottom);
         if (right <= left || bottom <= top)
             return false;
 
-        var grid = new PathGrid(left, top, right - left + 1, bottom - top + 1);
-        for (int x = left; x <= right; x++)
+        var grid = new PathGrid(left, top, right - left + 1, bottom - top + 1, (x, y) =>
         {
-            for (int y = top; y <= bottom; y++)
-            {
-                Tile tile = Main.tile[x, y];
-                TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType, doorsPassable) : TileKind.Empty;
-                grid.Set(x, y, kind);
-                if (avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount)
-                    grid.SetHazard(x, y, true);
-            }
-        }
+            Tile tile = Main.tile[x, y];
+            TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType, doorsPassable) : TileKind.Empty;
+            return (kind, avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount);
+        });
 
         bodyHeight = Math.Max(1, bodyHeight);
         if (!GridPathfinder.TryFindStand(grid, startTileX, startFeetTileY, bodyHeight, 4, out TilePoint startStand))
@@ -464,7 +459,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
         float pixelHeight = pixel.Height;
         SpriteBatch spriteBatch = Main.spriteBatch;
         Vector2 screenOffset = Main.screenPosition;
-        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer);
+        // The game view matrix carries the zoom, so the route stays on the tiles at any zoom level.
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
         try
         {
             for (int i = 0; i < Main.maxNPCs; i++)

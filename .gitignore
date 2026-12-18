@@ -12,3 +12,6 @@ tests/obj/
 .build/
 .research/
 .tml-save/
+
+.cache/
+__pycache__/

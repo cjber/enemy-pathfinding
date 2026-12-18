@@ -2,9 +2,9 @@
 
 Routes stuck hostile ground enemies around walls, cliffs and pits so they reach the player instead of pushing into obstacles. Works on fighter-AI enemies such as zombies and skeletons.
 
-![A zombie routed around a wall by floating steps and a bridge to reach the player](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/in-game.png)
+![A three-storey wooden house at night with the path overlay on: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
 
-A zombie that was blocked by a wall follows the planned route up floating steps and across a bridge to the player.
+Zombies work out a route up through your house to reach you, shown here with the path overlay on.
 
 When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, route through closed doors that the enemy opens in vanilla, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
 
@@ -25,21 +25,9 @@ When an enemy is grounded, blocked and makes no progress toward the player for 3
 
 The server settings sync to clients when they join. In multiplayer, install the mod on the host and on clients.
 
-![A zombie at the wall before the route starts](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/arena.png)
+![Goblin peons standing under the upper floor of the house with the mod turned off](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/house-stuck.png)
 
-The zombie starts on the ground beside the wall, with the player on the bridge above.
-
-![The path debug overlay showing the planned route around the wall](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/route.png)
-
-The debug overlay shows the planned route away from the wall, up the floating steps and across the bridge.
-
-![The zombie climbing the floating steps toward the bridge](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/climbing.png)
-
-The zombie follows the waypoints up the floating steps.
-
-![The zombie reaches the player on the bridge](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/arrived.png)
-
-The zombie reaches the player on the bridge.
+A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs.
 
 ## Compatibility
 
