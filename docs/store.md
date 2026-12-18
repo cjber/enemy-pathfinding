@@ -2,9 +2,9 @@
 
 Routes stuck hostile ground enemies around walls, cliffs and pits so they reach the player instead of pushing into obstacles. Works on fighter-AI enemies such as zombies and skeletons.
 
-![A three-storey wooden house at night: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
+![A three-storey wooden house at night with the path overlay on: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
 
-Zombies work out a route up through your house to reach you.
+Zombies work out a route up through your house to reach you, shown here with the path overlay on.
 
 When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, route through closed doors that the enemy opens in vanilla, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
 

@@ -5,9 +5,9 @@ Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that routes stuck hosti
 [![CI](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml/badge.svg)](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cjber/enemy-pathfinding)](https://github.com/cjber/enemy-pathfinding/releases)
 
-![A three-storey wooden house at night: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](docs/screenshots/lead-tower-house.png)
+![A three-storey wooden house at night with the path overlay on: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](docs/screenshots/lead-tower-house.png)
 
-Zombies work out a route up through your house to reach you.
+Zombies work out a route up through your house to reach you, shown here with the path overlay on.
 
 ## Install
 
