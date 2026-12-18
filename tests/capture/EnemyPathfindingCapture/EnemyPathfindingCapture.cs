@@ -176,7 +176,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             StuckShot => timer > 300 && StuckReady(),
             LeadShot => timer > 20 && LeadReady(),
             PitShot => timer > 20 && PitReady(),
-            _ => timer > 90 && true,
+            _ => timer > 90,
         };
         if (ready)
         {

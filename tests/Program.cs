@@ -645,6 +645,11 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     for (int i = 0; i < LureRules.IgnoreTicks; i++)
         hold.Tick();
     Check("the ignore period ends", !hold.Ignoring);
+    hold.GiveUp();
+    Check("an enemy with no route to a totem goes back to the player", hold.Ignoring);
+    for (int i = 0; i < LureRules.UnreachableIgnoreTicks; i++)
+        hold.Tick();
+    Check("the unreachable period ends", !hold.Ignoring);
     hold.Hold();
     hold.Release();
     bool restarted = true;

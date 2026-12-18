@@ -186,8 +186,8 @@ public sealed class EnemyPathfindingSystem : ModSystem
             {
                 if (slot.Lure.Hold())
                 {
-                    // Stand at the totem and face it.
-                    npc.velocity.X *= 0.5f;
+                    // Stand at the totem and face it; vanilla AI set a walk speed earlier this tick.
+                    npc.velocity.X = 0f;
                     int facing = PathSteering.DirectionTo(npc.Center.X, (totem.Value.X + 0.5f) * PathSteering.TileSize);
                     if (facing != 0)
                         npc.direction = npc.spriteDirection = facing;
@@ -218,6 +218,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 {
                     slot.State.ClearPath(45);
                 }
+            }
+            else if (totem.HasValue)
+            {
+                slot.Lure.GiveUp();
             }
             else
             {

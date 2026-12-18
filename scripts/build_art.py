@@ -96,7 +96,7 @@ LENS = [
 ]
 
 
-def render(rows, pad=0):
+def render(rows):
     width = max(len(r) for r in rows)
     for r in rows:
         assert len(r) == width, (len(r), width, r)

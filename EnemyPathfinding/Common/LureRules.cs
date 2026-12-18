@@ -15,6 +15,9 @@ public static class LureRules
     /// <summary>Ticks an enemy ignores every totem after losing interest (15 seconds).</summary>
     public const int IgnoreTicks = 900;
 
+    /// <summary>How long an enemy ignores totems after finding no route to one, so it goes back to the player.</summary>
+    public const int UnreachableIgnoreTicks = 600;
+
     /// <summary>Within this many tiles the player is the better target and totems are ignored.</summary>
     public const int PlayerOverrideTiles = 10;
 
@@ -81,6 +84,13 @@ public sealed class LureHold
         HeldTicks = 0;
         IgnoreTicksLeft = LureRules.IgnoreTicks;
         return false;
+    }
+
+    /// <summary>Stops heading for totems for a while after finding no route to one.</summary>
+    public void GiveUp()
+    {
+        HeldTicks = 0;
+        IgnoreTicksLeft = LureRules.UnreachableIgnoreTicks;
     }
 
     /// <summary>Forgets the time held, for when the enemy is pulled away from the totem.</summary>

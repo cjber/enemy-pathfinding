@@ -49,7 +49,7 @@ Open **Settings > Mod Configuration > Enemy Pathfinding**. All settings are serv
 
 ## Compatibility
 
-Built for tModLoader on Terraria 1.4.4, in single player and multiplayer. Install it on the host and on every client, because steering runs on both sides. Add enemy types from other mods to **Excluded enemies** if their AI should not be steered. The mod does not edit world tiles or saves apart from the Lure Totem tile, and it leaves enemy stats, damage and loot unchanged. Removing the mod removes the totems and leaves the world loadable.
+Built for tModLoader on Terraria 1.4.4, in single player and multiplayer. Install it on the host and on every client, because steering runs on both sides. Add enemy types from other mods to **Excluded enemies** if their AI should not be steered. The mod does not edit world tiles or saves apart from the Lure Totem tile, and it leaves enemy stats, damage and loot unchanged. Removing the mod leaves the world loadable; tModLoader keeps the totems as placeholders until the mod is back.
 
 ## Support
 
