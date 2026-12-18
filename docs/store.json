@@ -1,6 +1,6 @@
 {
   "name": "Enemy Pathfinding",
-  "summary": "Routes stuck hostile ground enemies around walls, cliffs and pits to reach the player.",
+  "summary": "Hostile ground enemies find routes around walls and pits, and the Lure Totem leads them where you want.",
   "categories": [
     "Gameplay",
     "Utility"
@@ -12,7 +12,17 @@
     {
       "file": "docs/screenshots/lead-tower-house.png",
       "title": "Up through the house",
-      "description": "Zombies work out a route up through your house to reach you, shown here with the path overlay on."
+      "description": "Zombies work out a route up through your house to reach you, shown here with the Surveyor's Lens."
+    },
+    {
+      "file": "docs/screenshots/lure-totem-pit.png",
+      "title": "Lure Totem pit",
+      "description": "Two zombies stand at the totem at the bottom of a spiked pit, drawn there from the surface while the player is elsewhere."
+    },
+    {
+      "file": "docs/screenshots/items.png",
+      "title": "Crafting the totem and lens",
+      "description": "The Lure Totem and the Surveyor's Lens are crafted at a workbench and an anvil."
     },
     {
       "file": "docs/screenshots/house-stuck.png",

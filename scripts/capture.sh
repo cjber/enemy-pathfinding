@@ -245,11 +245,11 @@ from PIL import Image, ImageStat
 
 out = Path(sys.argv[1])
 dest = Path("docs/screenshots")
-names = ["house-stuck.png", "lead-tower-house.png"]
+names = ["house-stuck.png", "lead-tower-house.png", "lure-totem-pit.png", "items.png"]
 # Day shots keep the default brightness limits. The night lead frames a lit interior inside a dark
 # exterior: the measured capture had mean 35.6 and 0.31 dark pixels, so its limits leave a deliberate
 # margin below those values while still rejecting a blank or black frame.
-limits = {"lead-tower-house.png": (25.0, 0.45)}
+limits = {"lead-tower-house.png": (25.0, 0.45), "lure-totem-pit.png": (25.0, 0.45)}
 failed = False
 for name in names:
     path = out / name
