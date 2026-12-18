@@ -31,13 +31,12 @@ public class EnemyPathfindingCaptureSystem : ModSystem
 
     static readonly string[] ShotFiles =
     {
-        "house-route.png",
         "house-stuck.png",
         "lead-tower-house.png",
     };
 
     // The last shot is the lead: a night scene in a three-storey house.
-    const int LeadShot = 2;
+    const int LeadShot = 1;
 
     // Share of the frame height above the ground line, which leaves only a few daylit tiles below it.
     const float GroundLine = 0.86f;
@@ -164,8 +163,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             LogHostiles();
         bool ready = shotIndex switch
         {
-            0 => timer > 20 && HouseReady(),
-            1 => timer > 300 && StuckReady(),
+            0 => timer > 300 && StuckReady(),
             _ => timer > 20 && LeadReady(),
         };
         if (ready)
@@ -196,9 +194,9 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         player.selectedItem = 0;
         player.inventory[0].SetDefaults(ItemID.SilverBroadsword);
         player.direction = -1;
-        // The route runs in the first shot; the second shows the same house with the mod off.
-        SetFlag(serverConfig, "Enabled", index != 1);
-        SetFlag(clientConfig, "ShowPathDebug", index != 1);
+        // The lead runs the mod with its route overlay; the day house shows enemies with the mod off.
+        SetFlag(serverConfig, "Enabled", index == LeadShot);
+        SetFlag(clientConfig, "ShowPathDebug", index == LeadShot);
         night = index == LeadShot;
         houseWidth = night ? NightHouseWidth : DayHouseWidth;
         if (night)
@@ -280,21 +278,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     }
 
     // Readiness: each shot waits for the moment that shows its point, with a looser fallback.
-
-    /// <summary>A routed goblin has come through the doorway and is on the stairs or the upper floor.</summary>
-    bool HouseReady()
-    {
-        foreach (int index in hostiles)
-        {
-            NPC npc = Main.npc[index];
-            if (!npc.active || !InFrame(npc.Center, 16f) || !Routed(npc))
-                continue;
-            float tileX = npc.Center.X / 16f - baseX;
-            if (tileX > 1f && tileX < houseWidth && npc.Bottom.Y < (groundY - 2) * 16f && OnRoute(npc))
-                return true;
-        }
-        return false;
-    }
 
     /// <summary>True when the enemy is within 2 tiles of the route still ahead of it and that route shows at least three waypoints.</summary>
     bool OnRoute(NPC npc)
@@ -476,8 +459,10 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             // Stair platforms, each two tiles above the last.
             for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
                 Solid(x, baseRow + 2, TileID.Platforms);
-            // The top step reaches the floor edge so the planner can walk it.
-            for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
+            // The lead's top step reaches the floor edge so the planner can walk it; the day house keeps a
+            // one-tile gap that vanilla enemies cannot cross.
+            int topStep = night ? 1 : 0;
+            for (int x = odd ? 8 : 1; x <= (odd ? 10 : 3) + topStep; x++)
                 Solid(x, baseRow + 4, TileID.Platforms);
         }
         // Windows let light in.

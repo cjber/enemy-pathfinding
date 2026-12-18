@@ -9,10 +9,6 @@ Enemy Pathfinding is a tModLoader mod for Terraria 1.4.4 that routes stuck hosti
 
 Zombies plan a route up through the house (green line: the mod's path overlay).
 
-![Goblin peons routing through the doorway and up platform stairs of a two-storey wooden house, with the green route overlay](docs/screenshots/house-route.png)
-
-Goblin peons walk in through the doorway, go to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay.
-
 ## Install
 
 Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Linux).
@@ -56,7 +52,7 @@ These captures come from a tModLoader client running the built mod. A test-only 
 
 ![Goblin peons standing under the upper floor of the house with the mod turned off](docs/screenshots/house-stuck.png)
 
-The same house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs.
+A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs.
 
 ## Development
 

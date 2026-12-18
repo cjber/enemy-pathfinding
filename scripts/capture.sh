@@ -245,7 +245,7 @@ from PIL import Image, ImageStat
 
 out = Path(sys.argv[1])
 dest = Path("docs/screenshots")
-names = ["house-route.png", "house-stuck.png", "lead-tower-house.png"]
+names = ["house-stuck.png", "lead-tower-house.png"]
 failed = False
 for name in names:
     path = out / name
