@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
 ### Fixed
 
 - The path debug overlay now lines up with the world at any zoom level.
