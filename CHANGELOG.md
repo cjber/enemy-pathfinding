@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows Keep a
 ### Fixed
 
 - The path debug overlay now lines up with the world at any zoom level.
+- Enemies now find routes that lead away from the player first, such as the stairs at the far end of a house, instead of giving up when the stairs lie outside a narrow area around the enemy and the player.
 
 ### Changed
 

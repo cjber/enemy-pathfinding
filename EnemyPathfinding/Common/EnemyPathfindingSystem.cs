@@ -398,10 +398,11 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (Math.Abs(goalTileX - startTileX) > rangeTiles || Math.Abs(goalFeetTileY - startFeetTileY) > rangeTiles)
             return false;
 
-        int left = Math.Max(0, Math.Min(startTileX, goalTileX) - 8);
-        int right = Math.Min(Main.maxTilesX - 1, Math.Max(startTileX, goalTileX) + 8);
-        int top = Math.Max(0, Math.Min(startFeetTileY, goalFeetTileY) - 14);
-        int bottom = Math.Min(Main.maxTilesY - 1, Math.Max(startFeetTileY, goalFeetTileY) + 24);
+        (int boundsLeft, int boundsRight, int boundsTop, int boundsBottom) = GridPathfinder.SampleBounds(startTileX, startFeetTileY, goalTileX, goalFeetTileY, rangeTiles);
+        int left = Math.Max(0, boundsLeft);
+        int right = Math.Min(Main.maxTilesX - 1, boundsRight);
+        int top = Math.Max(0, boundsTop);
+        int bottom = Math.Min(Main.maxTilesY - 1, boundsBottom);
         if (right <= left || bottom <= top)
             return false;
 

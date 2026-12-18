@@ -571,6 +571,65 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("budget treats a cap below one as one", new PlanBudget().TryTake(1, 0) && !budget.TryTake(11, 0));
 }
 
+// ---------- Three-storey house (the capture's lead scene) ----------
+
+{
+    const int storeys = 3, floorHeight = 6, width = 30, groundRow = 100;
+    int top = floorHeight * storeys + 1;
+    var world = new PathGrid(-40, 0, 110, 120);
+    // Heights are tiles above the ground floor; a row is groundRow minus the height.
+    void Put(int x, int height, TileKind kind) => world.Set(x, groundRow - height, kind);
+    for (int x = -40; x < 70; x++)
+    {
+        for (int row = groundRow; row < 120; row++)
+            world.Set(x, row, TileKind.Solid);
+    }
+    for (int x = -1; x <= width; x++)
+    {
+        for (int y = 0; y <= top; y++)
+        {
+            if (x == -1 || x == width || y == top || (y % floorHeight == 0 && y > 0 && y < top))
+                Put(x, y, TileKind.Solid);
+        }
+    }
+    for (int floor = 1; floor < storeys; floor++)
+    {
+        int baseRow = (floor - 1) * floorHeight;
+        bool odd = floor % 2 == 1;
+        for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
+            Put(x, floor * floorHeight, TileKind.Empty);
+        for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
+            Put(x, baseRow + 2, TileKind.Platform);
+        for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
+            Put(x, baseRow + 4, TileKind.Platform);
+    }
+    for (int y = 1; y <= 3; y++)
+        Put(-1, y, TileKind.Door);
+
+    // What the game samples for one plan, then the route from the enemy's tile to the player's.
+    List<TilePoint> Plan(int enemyX, int playerX, int playerHeight)
+    {
+        var start = new TilePoint(enemyX, groundRow - 1);
+        var goal = new TilePoint(playerX, groundRow - playerHeight);
+        (int left, int right, int boundsTop, int bottom) = GridPathfinder.SampleBounds(start.X, start.Y, goal.X, goal.Y, 60);
+        var sampled = new PathGrid(left, boundsTop, right - left + 1, bottom - boundsTop + 1);
+        for (int x = left; x <= right; x++)
+        {
+            for (int y = boundsTop; y <= bottom; y++)
+                sampled.Set(x, y, world.Get(x, y));
+        }
+        return GridPathfinder.FindPath(sampled, start, goal, new PathSettings(3, 4, 18, 1, 1, 3500));
+    }
+
+    int playerFeet = floorHeight * (storeys - 1) + 1;
+    foreach (int enemyX in new[] { -15, 3, 13, 21, 29 })
+    {
+        List<TilePoint> route = Plan(enemyX, 13, playerFeet);
+        Check($"a zombie at tile {enemyX} routes up three storeys to the top floor", route.Count > 0);
+    }
+    Check("sample bounds reach the full search range either side of both cells", GridPathfinder.SampleBounds(29, 99, 13, 88, 60).Left <= 13 - 60 && GridPathfinder.SampleBounds(29, 99, 13, 88, 60).Right >= 29 + 60);
+}
+
 Console.WriteLine();
 Console.WriteLine(failures == 0 ? $"All {passes} checks passed." : $"{failures} check(s) failed, {passes} passed.");
 return failures == 0 ? 0 : 1;

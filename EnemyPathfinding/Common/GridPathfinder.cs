@@ -88,6 +88,20 @@ public static class GridPathfinder
     }
 
     /// <summary>
+    /// The tiles to sample for a route between two cells: the cells' bounding box with room above and
+    /// below, and the whole search range either side of it. A route to a floor above can run well past
+    /// both cells to reach the stairs, so a narrow horizontal margin cuts those routes off.
+    /// </summary>
+    public static (int Left, int Right, int Top, int Bottom) SampleBounds(int startX, int startFeetY, int goalX, int goalFeetY, int rangeTiles)
+    {
+        return (
+            Math.Min(startX, goalX) - rangeTiles,
+            Math.Max(startX, goalX) + rangeTiles,
+            Math.Min(startFeetY, goalFeetY) - 14,
+            Math.Max(startFeetY, goalFeetY) + 24);
+    }
+
+    /// <summary>
     /// Finds the first stand cell at or below fromFeetTileY (up to maxDrop tiles) in one column.
     /// Stops when a solid tile makes the column impassable.
     /// </summary>
