@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace EnemyPathfinding.Common;
 
@@ -21,8 +22,20 @@ public sealed class PathGrid
 {
     private readonly TileKind[] cells;
     private readonly bool[] hazards;
+    private readonly Func<int, int, (TileKind Kind, bool Hazard)> lookup;
+    private readonly Dictionary<long, (TileKind Kind, bool Hazard)> cache;
 
+    /// <summary>A grid filled with Set and SetHazard.</summary>
     public PathGrid(int originX, int originY, int width, int height)
+        : this(originX, originY, width, height, null)
+    {
+    }
+
+    /// <summary>
+    /// A grid that reads each tile through lookup the first time a search touches it, so the cost
+    /// follows the cells the search visits rather than the area it may cover.
+    /// </summary>
+    public PathGrid(int originX, int originY, int width, int height, Func<int, int, (TileKind Kind, bool Hazard)> lookup)
     {
         if (width <= 0)
             throw new ArgumentOutOfRangeException(nameof(width));
@@ -33,8 +46,16 @@ public sealed class PathGrid
         OriginY = originY;
         Width = width;
         Height = height;
-        cells = new TileKind[width * height];
-        hazards = new bool[width * height];
+        this.lookup = lookup;
+        if (lookup is null)
+        {
+            cells = new TileKind[width * height];
+            hazards = new bool[width * height];
+        }
+        else
+        {
+            cache = new Dictionary<long, (TileKind Kind, bool Hazard)>();
+        }
     }
 
     public int OriginX { get; }
@@ -51,11 +72,24 @@ public sealed class PathGrid
         int localY = y - OriginY;
         if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
             return TileKind.Solid;
-        return cells[localY * Width + localX];
+        return cells is null ? Read(x, y).Kind : cells[localY * Width + localX];
+    }
+
+    private (TileKind Kind, bool Hazard) Read(int x, int y)
+    {
+        long key = ((long)y << 32) | (uint)x;
+        if (!cache.TryGetValue(key, out (TileKind Kind, bool Hazard) cell))
+        {
+            cell = lookup(x, y);
+            cache[key] = cell;
+        }
+        return cell;
     }
 
     public void Set(int x, int y, TileKind kind)
     {
+        if (cells is null)
+            throw new InvalidOperationException("A lazily read grid cannot be written.");
         int localX = x - OriginX;
         int localY = y - OriginY;
         if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
@@ -65,6 +99,8 @@ public sealed class PathGrid
 
     public void SetHazard(int x, int y, bool hazard)
     {
+        if (hazards is null)
+            throw new InvalidOperationException("A lazily read grid cannot be written.");
         int localX = x - OriginX;
         int localY = y - OriginY;
         if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
@@ -78,7 +114,7 @@ public sealed class PathGrid
         int localY = y - OriginY;
         if ((uint)localX >= (uint)Width || (uint)localY >= (uint)Height)
             return false;
-        return hazards[localY * Width + localX];
+        return hazards is null ? Read(x, y).Hazard : hazards[localY * Width + localX];
     }
 
     public bool BlocksBody(int x, int y) => Get(x, y) == TileKind.Solid || IsHazard(x, y);

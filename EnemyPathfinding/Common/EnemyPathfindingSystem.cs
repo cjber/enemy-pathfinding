@@ -406,18 +406,12 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (right <= left || bottom <= top)
             return false;
 
-        var grid = new PathGrid(left, top, right - left + 1, bottom - top + 1);
-        for (int x = left; x <= right; x++)
+        var grid = new PathGrid(left, top, right - left + 1, bottom - top + 1, (x, y) =>
         {
-            for (int y = top; y <= bottom; y++)
-            {
-                Tile tile = Main.tile[x, y];
-                TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType, doorsPassable) : TileKind.Empty;
-                grid.Set(x, y, kind);
-                if (avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount)
-                    grid.SetHazard(x, y, true);
-            }
-        }
+            Tile tile = Main.tile[x, y];
+            TileKind kind = tile.HasTile && !tile.IsActuated ? ClassifyTile(tile.TileType, doorsPassable) : TileKind.Empty;
+            return (kind, avoidLiquids && tile.LiquidAmount >= LiquidHazardAmount);
+        });
 
         bodyHeight = Math.Max(1, bodyHeight);
         if (!GridPathfinder.TryFindStand(grid, startTileX, startFeetTileY, bodyHeight, 4, out TilePoint startStand))

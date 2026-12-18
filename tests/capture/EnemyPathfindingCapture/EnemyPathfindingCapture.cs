@@ -21,7 +21,7 @@ public class EnemyPathfindingCaptureMod : Mod
 
 /// <summary>
 /// Test-only client screenshot helper for scripts/capture.sh. It builds a
-/// furnished two-storey house on a wooded stretch of a fresh generated world, sends real enemies
+/// furnished two- and three-storey house on a wooded stretch of a fresh generated world, sends real enemies
 /// after an armoured player and saves the game backbuffer while the mod's own routes run.
 /// Never packaged with the mod.
 /// </summary>
@@ -209,7 +209,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         BuildHouse();
         if (night)
         {
-            Frame(player, storeys == 3 ? 2.3f : 2.7f, houseWidth / 2, 13, FloorHeight * (storeys - 1));
+            Frame(player, 2.3f, houseWidth / 2, 13, FloorHeight * (storeys - 1));
             // Walkers of one kind, spread out so none overlaps another on the way in.
             SpawnHostile(-4, NPCID.Zombie);
             SpawnHostile(-12, NPCID.FemaleZombie);
@@ -278,7 +278,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
     }
 
-    // Readiness: each shot waits for the moment that shows its point, with a looser fallback.
+    // Readiness: each shot waits for the moment that shows its point.
 
     /// <summary>True when the enemy is within 2 tiles of the route still ahead of it and that route shows at least three waypoints.</summary>
     bool OnRoute(NPC npc)
@@ -327,8 +327,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     }
 
     /// <summary>
-    /// The lead moment: at least two zombies are routed, one of them already on the stairs or an upper
-    /// floor, and another is still at the door.
+    /// The lead moment: a routed zombie is on the second floor or higher and still on its route.
     /// </summary>
     bool LeadReady()
     {
@@ -465,10 +464,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             // Stair platforms, each two tiles above the last.
             for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
                 Solid(x, baseRow + 2, TileID.Platforms);
-            // The lead's top step reaches the floor edge so the planner can walk it; the day house keeps a
-            // one-tile gap that vanilla enemies cannot cross.
-            int topStep = night ? 1 : 0;
-            for (int x = odd ? 8 : 1; x <= (odd ? 10 : 3) + topStep; x++)
+            for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
                 Solid(x, baseRow + 4, TileID.Platforms);
         }
         // Windows let light in.

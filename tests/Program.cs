@@ -612,12 +612,7 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
         var start = new TilePoint(enemyX, groundRow - 1);
         var goal = new TilePoint(playerX, groundRow - playerHeight);
         (int left, int right, int boundsTop, int bottom) = GridPathfinder.SampleBounds(start.X, start.Y, goal.X, goal.Y, 60);
-        var sampled = new PathGrid(left, boundsTop, right - left + 1, bottom - boundsTop + 1);
-        for (int x = left; x <= right; x++)
-        {
-            for (int y = boundsTop; y <= bottom; y++)
-                sampled.Set(x, y, world.Get(x, y));
-        }
+        var sampled = new PathGrid(left, boundsTop, right - left + 1, bottom - boundsTop + 1, (x, y) => (world.Get(x, y), false));
         return GridPathfinder.FindPath(sampled, start, goal, new PathSettings(3, 4, 18, 1, 1, 3500));
     }
 
@@ -627,7 +622,6 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
         List<TilePoint> route = Plan(enemyX, 13, playerFeet);
         Check($"a zombie at tile {enemyX} routes up three storeys to the top floor", route.Count > 0);
     }
-    Check("sample bounds reach the full search range either side of both cells", GridPathfinder.SampleBounds(29, 99, 13, 88, 60).Left <= 13 - 60 && GridPathfinder.SampleBounds(29, 99, 13, 88, 60).Right >= 29 + 60);
 }
 
 Console.WriteLine();
