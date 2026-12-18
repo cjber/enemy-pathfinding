@@ -246,6 +246,10 @@ from PIL import Image, ImageStat
 out = Path(sys.argv[1])
 dest = Path("docs/screenshots")
 names = ["house-stuck.png", "lead-tower-house.png"]
+# Day shots keep the default brightness limits. The night lead frames a lit interior inside a dark
+# exterior: the measured capture had mean 35.6 and 0.31 dark pixels, so its limits leave a deliberate
+# margin below those values while still rejecting a blank or black frame.
+limits = {"lead-tower-house.png": (25.0, 0.45)}
 failed = False
 for name in names:
     path = out / name
@@ -264,11 +268,12 @@ for name in names:
     if w < 1600 or h < 900:
         print(f"  rejected: too small", file=sys.stderr)
         failed = True
-    if mean < 45.0 or std < 12.0:
+    min_mean, max_dark = limits.get(name, (45.0, 0.15))
+    if mean < min_mean or std < 12.0:
         print(f"  rejected: dark or blank", file=sys.stderr)
         failed = True
-    if dark > 0.15:
-        print(f"  rejected: more than 15% dark pixels ({dark:.2f})", file=sys.stderr)
+    if dark > max_dark:
+        print(f"  rejected: more than {max_dark:.0%} dark pixels ({dark:.2f})", file=sys.stderr)
         failed = True
 if failed:
     sys.exit(1)
