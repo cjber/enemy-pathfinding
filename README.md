@@ -5,6 +5,8 @@ Enemy Pathfinding teaches hostile ground enemies to find their way around walls,
 [![CI](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml/badge.svg)](https://github.com/cjber/enemy-pathfinding/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cjber/enemy-pathfinding)](https://github.com/cjber/enemy-pathfinding/releases)
 
+[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858196924) · [Releases](https://github.com/cjber/enemy-pathfinding/releases)
+
 ![A three-storey wooden house at night with the Surveyor's Lens route overlay on: a green line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](docs/screenshots/lead-tower-house.png)
 
 Zombies work out a route up through your house to reach you, shown here with the Surveyor's Lens.
@@ -13,9 +15,7 @@ Zombies work out a route up through your house to reach you, shown here with the
 
 Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Linux).
 
-1. Download `enemy-pathfinding.tmod` from the latest release, or build it from source with `scripts/gate.sh`.
-2. Copy the `.tmod` file into tModLoader's `Mods` folder.
-3. Open tModLoader and enable **Enemy Pathfinding** under Workshop > Manage Mods.
+Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858196924), then enable **Enemy Pathfinding** in tModLoader under Workshop > Manage Mods. To install by hand, copy `enemy-pathfinding.tmod` from the latest release into tModLoader's `Mods` folder. For multiplayer, enable it on the server and on every client.
 
 ## Quickstart
 
