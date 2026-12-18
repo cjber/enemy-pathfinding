@@ -42,13 +42,27 @@ Configs: {
 			Tooltip: Enemy types that Enemy Pathfinding will never steer, for example enemies from other mods.
 		}
 	}
+}
 
-	EnemyPathfindingClientConfig: {
-		DisplayName: Enemy Pathfinding Client
+Items: {
+	LureTotem: {
+		DisplayName: Lure Totem
+		Tooltip:
+			'''
+			Hostile ground enemies that can reach it walk here instead of to you
+			They wait for a few seconds, then go back to hunting
+			Enemies within 10 tiles of you ignore it
+			'''
+	}
 
-		ShowPathDebug: {
-			Label: Show path debug overlay
-			Tooltip: Draws each routed enemy's path and current waypoint in the world.
-		}
+	SurveyorsLens: {
+		DisplayName: Surveyor's Lens
+		Tooltip:
+			'''
+			Shows the route each enemy is following
+			Works from the inventory or an accessory slot
+			'''
 	}
 }
+
+Tiles.LureTotemTile.MapEntry: Lure Totem

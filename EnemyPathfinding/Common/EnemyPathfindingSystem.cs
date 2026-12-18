@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using EnemyPathfinding.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
@@ -29,6 +30,8 @@ internal sealed class NavigatorSlot
     public readonly StuckTracker Tracker = new();
     public int LastNpcType = -1;
     public int LastTarget = -1;
+    public readonly LureHold Lure = new();
+    public bool ToTotem;
     public float ObservedSpeed;
     public int ActiveStuckTicks;
     public int ActiveTicks;
@@ -39,6 +42,8 @@ internal sealed class NavigatorSlot
         Tracker.Reset();
         LastNpcType = -1;
         LastTarget = -1;
+        Lure.Reset();
+        ToTotem = false;
         ObservedSpeed = 0f;
         ActiveStuckTicks = 0;
         ActiveTicks = 0;
@@ -104,12 +109,56 @@ public sealed class EnemyPathfindingSystem : ModSystem
             slot.ActiveTicks = 0;
         }
 
-        float dx = player.Center.X - npc.Center.X;
-        float dy = player.Center.Y - npc.Center.Y;
-        float distance = MathF.Sqrt(dx * dx + dy * dy);
+        slot.Lure.Tick();
         int rangeTiles = config.SearchRangeTiles;
         float rangePixels = rangeTiles * PathSteering.TileSize;
-        bool pursuing = distance <= rangePixels && MathF.Abs(dx) <= rangePixels;
+        float dx = player.Center.X - npc.Center.X;
+        float dy = player.Center.Y - npc.Center.Y;
+        float playerDistance = MathF.Sqrt(dx * dx + dy * dy);
+
+        // A Lure Totem the enemy can reach replaces the player as its goal until it loses interest.
+        int npcTileX = (int)MathF.Floor(npc.Center.X / PathSteering.TileSize);
+        int npcFeetTileY = (int)MathF.Floor((npc.Bottom.Y - 1f) / PathSteering.TileSize);
+        LureTotemSystem lures = ModContent.GetInstance<LureTotemSystem>();
+        TilePoint? totem = null;
+        if (LureRules.PrefersTotem(playerDistance / PathSteering.TileSize, slot.Lure.Ignoring))
+        {
+            int nearest = LureRules.Nearest(lures.Totems, npcTileX, npcFeetTileY, rangeTiles);
+            if (nearest >= 0)
+                totem = lures.Totems[nearest];
+        }
+
+        bool toTotem = totem.HasValue;
+        if (slot.ToTotem != toTotem)
+        {
+            slot.ToTotem = toTotem;
+            slot.State.ClearPath(0);
+            slot.Tracker.ResetProgress();
+            slot.Lure.Release();
+            slot.ActiveStuckTicks = 0;
+            slot.ActiveTicks = 0;
+        }
+
+        int goalTileX;
+        int goalFeetTileY;
+        int goalBodyHeight;
+        float goalDistance;
+        if (totem.HasValue)
+        {
+            goalTileX = totem.Value.X;
+            goalFeetTileY = totem.Value.Y;
+            goalBodyHeight = 1;
+            goalDistance = MathF.Abs((goalTileX + 0.5f) * PathSteering.TileSize - npc.Center.X);
+        }
+        else
+        {
+            goalTileX = (int)MathF.Floor(player.Center.X / PathSteering.TileSize);
+            goalFeetTileY = (int)MathF.Floor((player.Bottom.Y - 1f) / PathSteering.TileSize);
+            goalBodyHeight = Math.Clamp((player.height + 15) / 16, 1, 4);
+            goalDistance = playerDistance;
+        }
+
+        bool pursuing = totem.HasValue || (playerDistance <= rangePixels && MathF.Abs(dx) <= rangePixels);
 
         bool grounded = IsGrounded(npc);
         bool doorsPassable = EnemyRules.CanPassClosedDoors(npc.type, Main.bloodMoon, Main.getGoodWorld);
@@ -121,6 +170,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
             slot.ObservedSpeed = 0f;
             slot.Tracker.Reset();
             slot.State.Reset();
+            slot.Lure.Reset();
             slot.ActiveStuckTicks = 0;
             slot.ActiveTicks = 0;
         }
@@ -132,14 +182,28 @@ public sealed class EnemyPathfindingSystem : ModSystem
 
         if (!slot.State.Active)
         {
-            bool stuck = slot.Tracker.Observe(pursuing, grounded, blocked, distance, Math.Clamp(config.StuckTicks, 1, 600));
+            if (totem.HasValue && grounded && LureRules.HasArrived(npcTileX, npcFeetTileY, totem.Value))
+            {
+                if (slot.Lure.Hold())
+                {
+                    // Stand at the totem and face it.
+                    npc.velocity.X *= 0.5f;
+                    int facing = PathSteering.DirectionTo(npc.Center.X, (totem.Value.X + 0.5f) * PathSteering.TileSize);
+                    if (facing != 0)
+                        npc.direction = npc.spriteDirection = facing;
+                }
+                return;
+            }
+
+            // Heading for a totem needs no stall first: the enemy plans as soon as it knows the way.
+            bool stuck = totem.HasValue || slot.Tracker.Observe(pursuing, grounded, blocked, goalDistance, Math.Clamp(config.StuckTicks, 1, 600));
             if (!stuck || slot.State.CooldownTicks > 0)
                 return;
 
             if (!planBudget.TryTake(Main.GameUpdateCount, config.MaxPlansPerTick))
                 return;
 
-            if (TryBuildPath(npc, player, rangeTiles, config.MaxJumpTiles, config.MaxFallTiles, config.AvoidLiquids, doorsPassable, out List<TilePoint> path, out TilePoint goal))
+            if (TryPlanRoute(npcTileX, npcFeetTileY, goalTileX, goalFeetTileY, Math.Max(1, (npc.height + 15) / 16), goalBodyHeight, rangeTiles, config.MaxJumpTiles, config.MaxFallTiles, config.AvoidLiquids, doorsPassable, out List<TilePoint> path, out TilePoint goal))
             {
                 if (path.Count >= 2)
                 {
@@ -148,7 +212,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
                     slot.ActiveTicks = 0;
                     slot.Tracker.ResetProgress();
                     RequestNetworkSync(npc);
-                    LogRoute(npc, path, "start");
+                    LogRoute(npc, path, totem.HasValue ? "totem" : "start");
                 }
                 else
                 {
@@ -164,14 +228,15 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 return;
         }
 
-        FollowPath(npc, player, slot, pursuing, grounded, doorsPassable, speed);
+        bool goalGone = totem.HasValue ? !lures.IsTotem(totem.Value) : PlayerMovedOffGoal(slot.State.Goal, player);
+        FollowPath(npc, slot, pursuing, goalGone, grounded, doorsPassable, speed);
     }
 
-    private void FollowPath(NPC npc, Player player, NavigatorSlot slot, bool pursuing, bool grounded, bool doorsPassable, float speed)
+    private void FollowPath(NPC npc, NavigatorSlot slot, bool pursuing, bool goalGone, bool grounded, bool doorsPassable, float speed)
     {
         slot.ActiveTicks++;
 
-        if (!pursuing || slot.ActiveTicks > 900 || slot.State.PathAgeTicks > 420 || PlayerMovedOffGoal(slot.State.Goal, player))
+        if (!pursuing || slot.ActiveTicks > 900 || slot.State.PathAgeTicks > 420 || goalGone)
         {
             slot.State.ClearPath(30);
             slot.Tracker.ResetProgress();
@@ -349,30 +414,6 @@ public sealed class EnemyPathfindingSystem : ModSystem
         return Math.Abs(playerTileX - goal.X) > 6 || Math.Abs(playerFeetTileY - goal.Y) > 6;
     }
 
-    private bool TryBuildPath(NPC npc, Player player, int rangeTiles, int maxJumpTiles, int maxFallTiles, bool avoidLiquids, bool doorsPassable, out List<TilePoint> path, out TilePoint goalStand)
-    {
-        int npcTileX = (int)MathF.Floor(npc.Center.X / PathSteering.TileSize);
-        int npcFeetTileY = (int)MathF.Floor((npc.Bottom.Y - 1f) / PathSteering.TileSize);
-        int playerTileX = (int)MathF.Floor(player.Center.X / PathSteering.TileSize);
-        int playerFeetTileY = (int)MathF.Floor((player.Bottom.Y - 1f) / PathSteering.TileSize);
-        int bodyHeight = Math.Max(1, (npc.height + 15) / 16);
-        int playerBodyHeight = Math.Clamp((player.height + 15) / 16, 1, 4);
-        return TryPlanRoute(
-            npcTileX,
-            npcFeetTileY,
-            playerTileX,
-            playerFeetTileY,
-            bodyHeight,
-            playerBodyHeight,
-            rangeTiles,
-            maxJumpTiles,
-            maxFallTiles,
-            avoidLiquids,
-            doorsPassable,
-            out path,
-            out goalStand);
-    }
-
     /// <summary>
     /// Samples the world tiles around the two cells and returns an A* route, or false when no
     /// route fits the limits. Used by steering and by the headless smoke checks.
@@ -450,8 +491,7 @@ public sealed class EnemyPathfindingSystem : ModSystem
         if (Main.dedServ || Main.gameMenu)
             return;
 
-        EnemyPathfindingClientConfig config = ModContent.GetInstance<EnemyPathfindingClientConfig>();
-        if (!config.ShowPathDebug)
+        if (!Main.LocalPlayer.GetModPlayer<SurveyorsLensPlayer>().Surveying)
             return;
 
         Texture2D pixel = TextureAssets.MagicPixel.Value;

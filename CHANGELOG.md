@@ -4,6 +4,16 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Lure Totem: a craftable post that hostile ground enemies walk to instead of you, wait at for six seconds, then leave. Enemies within 10 tiles of you ignore it. Build corridors, moats and kill zones around it.
+- Surveyor's Lens: carried or worn, it shows the route each enemy is following.
+
+### Changed
+
+- The route overlay is now the Surveyor's Lens instead of a client setting.
+- New icon drawn from the Lure Totem.
+
 ## [1.2.1] - 2026-12-18
 
 ### Fixed

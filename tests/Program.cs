@@ -624,6 +624,35 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     }
 }
 
+{
+    var totems = new List<TilePoint> { new(40, 20), new(10, 20), new(25, 5) };
+    Check("the nearest totem in range is picked", LureRules.Nearest(totems, 12, 20, 60) == 1);
+    Check("a totem out of range is ignored", LureRules.Nearest(totems, 100, 20, 30) == -1);
+    Check("no totems pick nothing", LureRules.Nearest(new List<TilePoint>(), 0, 0, 60) == -1);
+    Check("a far player leaves the totem as the goal", LureRules.PrefersTotem(30f, false));
+    Check("a player within 10 tiles outbids a totem", !LureRules.PrefersTotem(LureRules.PlayerOverrideTiles, false));
+    Check("an enemy that lost interest ignores totems", !LureRules.PrefersTotem(30f, true));
+    Check("standing within two tiles of the totem counts as arrived", LureRules.HasArrived(12, 20, new TilePoint(10, 20)));
+    Check("standing three tiles away has not arrived", !LureRules.HasArrived(13, 20, new TilePoint(10, 20)));
+    Check("standing on another floor has not arrived", !LureRules.HasArrived(10, 12, new TilePoint(10, 20)));
+
+    var hold = new LureHold();
+    bool holdsUntilDue = true;
+    for (int i = 0; i < LureRules.HoldTicks - 1; i++)
+        holdsUntilDue &= hold.Hold();
+    Check("an enemy holds at a totem for six seconds", holdsUntilDue && !hold.Hold());
+    Check("after holding it ignores totems", hold.Ignoring);
+    for (int i = 0; i < LureRules.IgnoreTicks; i++)
+        hold.Tick();
+    Check("the ignore period ends", !hold.Ignoring);
+    hold.Hold();
+    hold.Release();
+    bool restarted = true;
+    for (int i = 0; i < LureRules.HoldTicks - 1; i++)
+        restarted &= hold.Hold();
+    Check("releasing restarts the hold", restarted);
+}
+
 Console.WriteLine();
 Console.WriteLine(failures == 0 ? $"All {passes} checks passed." : $"{failures} check(s) failed, {passes} passed.");
 return failures == 0 ? 0 : 1;

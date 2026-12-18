@@ -15,5 +15,6 @@
     <Compile Include="../EnemyPathfinding/Common/PathSteering.cs" Link="PathSteering.cs" />
     <Compile Include="../EnemyPathfinding/Common/NavigatorState.cs" Link="NavigatorState.cs" />
     <Compile Include="../EnemyPathfinding/Common/PlanBudget.cs" Link="PlanBudget.cs" />
+    <Compile Include="../EnemyPathfinding/Common/LureRules.cs" Link="LureRules.cs" />
   </ItemGroup>
 </Project>

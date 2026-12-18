@@ -13,5 +13,6 @@
   <ItemGroup>
     <Compile Include="EnemyPathfinding.cs" />
     <Compile Include="Common/*.cs" />
+    <Compile Include="Content/*.cs" />
   </ItemGroup>
 </Project>
