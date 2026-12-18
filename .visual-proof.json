@@ -1,16 +1,16 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "f5c2f15a8be8afaf154ebe9494b0fc884da1cc48618c2731ff78efd7b9370ac6",
-  "source_commit": "03a32210b19a1860538aa8f623c86a0f38d2c299",
+  "input_digest": "8d6984166f7b8126b3360f857cc8ad963e25f0bab11d80547d479abdfc823773",
+  "source_commit": "7b2b4697154f3994a579446a8514a92e3955094b",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-18T09:35:47Z"
+    "finished_at": "2026-12-18T09:41:46Z"
   },
   "review": {
     "reviewer": "model:claude-sonnet-5-5",
-    "reviewed_at": "2026-12-18T09:36:09Z",
+    "reviewed_at": "2026-12-18T09:41:58Z",
     "coverage": {
       "verdict": "pass",
       "note": "Route overlay, the stuck-house problem, the Lure Totem pulling zombies, and the new items are all shown, no near-duplicates."
@@ -20,7 +20,7 @@
     {
       "path": "docs/screenshots/house-stuck.png",
       "kind": "capture",
-      "sha256": "430d8aafa71b5b58a12c87df1318780e505c466a1c28eef023f1060ae1bc5570",
+      "sha256": "3ab432902f15882ac79ca4b36925139647a3b14445fd8c7897cb1d51c48c5bfc",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -36,7 +36,7 @@
     {
       "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "eeb9e2942129b0c617670191eb828754965fc12b233df06f68da9b323effb56d",
+      "sha256": "f88ef64ff854168715d18dc931ca165d11e9f5da97bf6232100d38737d0bec9d",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -52,7 +52,7 @@
     {
       "path": "docs/screenshots/lead-tower-house.png",
       "kind": "capture",
-      "sha256": "83136f9816a3560d02e7c94773a9dcca17850006c6e83bf59572f723dda43965",
+      "sha256": "e6a337ca8679ef5f9dcf440ed5e26a00f68968df63713635f548c315cf0b59e4",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -68,7 +68,7 @@
     {
       "path": "docs/screenshots/lure-totem-pit.png",
       "kind": "capture",
-      "sha256": "cb8891a7bef142ad3c6b96c2db228fdf2fdf905dce7ad4800056f3663818dc14",
+      "sha256": "78de7b3029375b78926f60dbe5f4f7decd72253952cc3955022c3792e870c547",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
