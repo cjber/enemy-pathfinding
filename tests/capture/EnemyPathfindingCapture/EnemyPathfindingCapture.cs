@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -173,7 +174,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         else if (timer > ShotTimeout || (night && timer > 1500 && !anyRouted))
         {
             // No frame is saved: a composition that never showed its point must not land.
-            Fail($"{ShotFiles[shotIndex]} never reached a clean composition");
+            Fail($"{ShotFiles[shotIndex]} never reached its moment after {timer} ticks: {string.Join("; ", hostiles.Select(HostileState))}");
         }
     }
 
@@ -349,11 +350,16 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         foreach (int index in hostiles)
         {
-            NPC npc = Main.npc[index];
-            bool routed = false;
-            try { routed = Routed(npc); } catch (Exception e) { Mod.Logger.Warn($"{Prefix} routed probe failed: {e.Message}"); }
-            Mod.Logger.Info($"{Prefix} t={timer} npc={npc.type} active={npc.active} tile=({npc.Center.X / 16f - baseX:0.0},{groundY - npc.Bottom.Y / 16f:0.0}) vel=({npc.velocity.X:0.0},{npc.velocity.Y:0.0}) routed={routed} {Tracking(npc)}");
+            Mod.Logger.Info($"{Prefix} t={timer} {HostileState(index)}");
         }
+    }
+
+    string HostileState(int index)
+    {
+        NPC npc = Main.npc[index];
+        bool routed = false;
+        try { routed = Routed(npc); } catch (Exception e) { Mod.Logger.Warn($"{Prefix} routed probe failed: {e.Message}"); }
+        return $"npc={npc.type} active={npc.active} tile=({npc.Center.X / 16f - baseX:0.0},{groundY - npc.Bottom.Y / 16f:0.0}) vel=({npc.velocity.X:0.0},{npc.velocity.Y:0.0}) routed={routed} {Tracking(npc)}";
     }
 
     /// <summary>The mod's own stuck tracking for one enemy, so a staging that never plans can be told apart from one that fails to plan.</summary>
