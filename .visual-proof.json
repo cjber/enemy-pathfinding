@@ -1,26 +1,26 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "6aff5dcefa3e3727cd40055e610a400d93e3db0e64b56cf74b3c184e5491ac53",
-  "source_commit": "abe34f91bc776c22a8f9ebdfd627aa8d596a8fc2",
+  "input_digest": "8d6984166f7b8126b3360f857cc8ad963e25f0bab11d80547d479abdfc823773",
+  "source_commit": "7b2b4697154f3994a579446a8514a92e3955094b",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-18T03:23:29Z"
+    "finished_at": "2026-12-18T09:41:46Z"
   },
   "review": {
-    "reviewer": "model:claude-opus-5-5",
-    "reviewed_at": "2026-12-18T03:23:37Z",
+    "reviewer": "model:claude-sonnet-5-5",
+    "reviewed_at": "2026-12-18T09:41:58Z",
     "coverage": {
       "verdict": "pass",
-      "note": "The lead shows routing with the path overlay, and the second shot shows the vanilla problem the mod solves."
+      "note": "Route overlay, the stuck-house problem, the Lure Totem pulling zombies, and the new items are all shown, no near-duplicates."
     }
   },
   "images": [
     {
       "path": "docs/screenshots/house-stuck.png",
       "kind": "capture",
-      "sha256": "21e76613f1017f2b89563c3d2e70b27fe127596180e5132273e623062f4abbf8",
+      "sha256": "3ab432902f15882ac79ca4b36925139647a3b14445fd8c7897cb1d51c48c5bfc",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -34,9 +34,9 @@
       "note": "Day, two-storey house with the mod off: two goblins are stuck downstairs below the player."
     },
     {
-      "path": "docs/screenshots/lead-tower-house.png",
+      "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "ec57a7fa0521a83203e9c03274c32a49ebca53d37e299dd806a750c989c0e46c",
+      "sha256": "f88ef64ff854168715d18dc931ca165d11e9f5da97bf6232100d38737d0bec9d",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -47,16 +47,48 @@
         "LOOK-7": "pass",
         "LOOK-8": "pass"
       },
-      "note": "Night, three-storey lit house: a green path overlay runs from a zombie up the stairs to the gold-armoured player on the top floor."
+      "note": "A placed Lure Totem by a workbench and anvil, with the Lure Totem and Surveyor's Lens in the hotbar."
+    },
+    {
+      "path": "docs/screenshots/lead-tower-house.png",
+      "kind": "capture",
+      "sha256": "e6a337ca8679ef5f9dcf440ed5e26a00f68968df63713635f548c315cf0b59e4",
+      "checks": {
+        "LOOK-1": "pass",
+        "LOOK-2": "pass",
+        "LOOK-3": "pass",
+        "LOOK-4": "pass",
+        "LOOK-5": "pass",
+        "LOOK-6": "pass",
+        "LOOK-7": "pass",
+        "LOOK-8": "pass"
+      },
+      "note": "Night, three storeys: zombies route up the stairs with the Surveyor's Lens overlay drawn."
+    },
+    {
+      "path": "docs/screenshots/lure-totem-pit.png",
+      "kind": "capture",
+      "sha256": "78de7b3029375b78926f60dbe5f4f7decd72253952cc3955022c3792e870c547",
+      "checks": {
+        "LOOK-1": "pass",
+        "LOOK-2": "pass",
+        "LOOK-3": "pass",
+        "LOOK-4": "pass",
+        "LOOK-5": "pass",
+        "LOOK-6": "pass",
+        "LOOK-7": "pass",
+        "LOOK-8": "pass"
+      },
+      "note": "Zombies drop into a stone pit and walk to the Lure Totem standing on the floor, in clear view."
     },
     {
       "path": "media/icon-400.png",
       "kind": "icon",
-      "sha256": "d8f44af2b201c0de19447f72899cfcaa08fcad96719b0dbeaee7a9f0f6e740ab",
+      "sha256": "4c4877361a8b6fb504cf089220a24b9b35adc5e992975e90f6021de79f9ec6ed",
       "checks": {
         "LOOK-10": "pass"
       },
-      "note": "A single pixel-art zombie head on blue, readable at 64 px, with no text or frame."
+      "note": "The Lure Totem head drawn from the mod's own sprite, square, readable small."
     }
   ]
 }

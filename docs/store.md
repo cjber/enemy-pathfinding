@@ -1,36 +1,60 @@
-# Enemy Pathfinding
+[![Source on GitHub](https://img.shields.io/badge/source-GitHub-181717?logo=github)](https://github.com/cjber/enemy-pathfinding) [![Discord](https://img.shields.io/badge/help-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/FpHugGxRJY)
 
-Routes stuck hostile ground enemies around walls, cliffs and pits so they reach the player instead of pushing into obstacles. Works on fighter-AI enemies such as zombies and skeletons.
+Enemy Pathfinding teaches hostile ground enemies to find their way around walls, cliffs and pits, and gives you the Lure Totem to lead them where you want them. Enable the mod and play: enemies route themselves, and you craft a totem to draw them into a trap.
 
-![A three-storey wooden house at night with the path overlay on: a green route line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
+## Enemies find a way to you
 
-Zombies work out a route up through your house to reach you, shown here with the path overlay on.
+When a zombie, skeleton or similar fighter is grounded, blocked and gets no closer for half a second, it plans a route across nearby tiles. It walks floors and platforms, jumps gaps up to three tiles wide and low obstacles, climbs ledges up to 4 tiles high, drops up to 18 tiles and goes around pools of water, lava, honey and shimmer. Closed doors count as part of the route for enemies that open or break them in vanilla, such as goblin peons and, in a Blood Moon, zombies.
 
-When an enemy is grounded, blocked and makes no progress toward the player for 30 ticks by default, Enemy Pathfinding plans a route across nearby tiles. Enemies walk along floors and platforms, jump across gaps up to three tiles wide and over low obstacles, jump up to 4 tiles high by default, drop up to 18 tiles by default, avoid pools of water, lava, honey and shimmer, route through closed doors that the enemy opens in vanilla, and follow waypoints with air control before returning to normal AI. Bosses, flying enemies, critters, town NPCs, enemies in liquids, confused enemies, immortal enemies and enemies with custom non-fighter AI keep vanilla behavior. Enemy types can be excluded in the settings.
+![A three-storey wooden house at night with the Surveyor's Lens route overlay on: a green line runs from a zombie on the second floor to the player on the top floor, with two more zombies below](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
 
-## Usage
+Zombies work out a route up through your house to reach you, shown here with the Surveyor's Lens.
 
-1. Install tModLoader for Terraria 1.4.4 and enable **Enemy Pathfinding**.
-2. Join a world. No items or setup are needed; enemies route themselves when stuck.
-3. Adjust options under **Settings > Mod Configuration > Enemy Pathfinding**:
-   - **Enable enemy pathfinding** (server, on by default)
-   - **Search range (tiles)** (server, 60 by default, 16 to 160)
-   - **Maximum jump (tiles)** (server, 4 by default, 1 to 4)
-   - **Maximum drop (tiles)** (server, 18 by default, 4 to 40)
-   - **Stuck delay (ticks)** (server, 30 by default, 5 to 120)
-   - **Route plans per tick** (server, 2 by default, 1 to 16)
-   - **Avoid liquids** (server, on by default)
-   - **Excluded enemies** (server, empty by default)
-   - **Show path debug overlay** (client, off by default)
-
-The server settings sync to clients when they join. In multiplayer, install the mod on the host and on clients.
+Bosses, flying enemies, critters, town NPCs, enemies in liquid, confused or immortal enemies and enemies with custom AI keep vanilla behaviour.
 
 ![Goblin peons standing under the upper floor of the house with the mod turned off](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/house-stuck.png)
 
 A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs.
 
+## Lure Totem
+
+Craft it at a workbench from 10 wood and 3 torches and place it on the ground. Hostile ground enemies within the search range that can reach it walk to the totem instead of you, stand there for six seconds, then go back to hunting and ignore totems for 15 seconds. An enemy within 10 tiles of you still comes for you. Build a pit, a long corridor or a ledge over lava with a totem at the end and the enemies take the route you laid out.
+
+![Zombies standing around a glowing Lure Totem at the bottom of a stone-brick pit with spikes at its edges, torches on the walls](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lure-totem-pit.png)
+
+Two zombies stand at the totem at the bottom of a spiked pit, drawn there from the surface while the player is elsewhere.
+
+## Surveyor's Lens
+
+Craft it at an anvil from 2 lenses and 5 iron or lead bars. Carry it in your inventory or wear it as an accessory and the route of every enemy is drawn on the world: a line with a marker at each waypoint, and the current waypoint in yellow. Use it to find the gap in a base that enemies are using.
+
+![A Lure Totem placed beside a workbench and an anvil, with the Lure Totem and the Surveyor's Lens in the hotbar](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/items.png)
+
+The Lure Totem is crafted at a workbench and the Surveyor's Lens at an anvil.
+
+## Settings
+
+Open **Settings > Mod Configuration > Enemy Pathfinding**. All settings are server settings and sync to clients when they join.
+
+| Setting | Default | Range | Description |
+| --- | --- | --- | --- |
+| Enable enemy pathfinding | On | On/Off | Turns stuck detection and routing on or off. |
+| Search range (tiles) | 60 | 16 to 160 | How far from the player an enemy may plan a route. |
+| Maximum jump (tiles) | 4 | 1 to 4 | Tallest ledge an enemy may plan to jump up. |
+| Maximum drop (tiles) | 18 | 4 to 40 | Deepest ledge an enemy may plan to drop down. |
+| Stuck delay (ticks) | 30 | 5 to 120 | How long an enemy must be blocked before it plans a route. |
+| Route plans per tick | 2 | 1 to 16 | Most routes that may start in one game tick. |
+| Avoid liquids | On | On/Off | Routes enemies around pools of water, lava, honey and shimmer. |
+| Excluded enemies | Empty | Enemy list | Enemy types that are never steered. |
+
 ## Compatibility
 
-Built for tModLoader on Terraria 1.4.4. It works with other mods that add enemies; add their enemy types to **Excluded enemies** if their AI should not be steered. It keeps enemy stats, damage and loot unchanged and does not edit world tiles or save data.
+Built for tModLoader on Terraria 1.4.4, in single player and multiplayer. Install it on the host and on every client, because steering runs on both sides. Add enemy types from other mods to **Excluded enemies** if their AI should not be steered. The mod does not edit world tiles or saves apart from the Lure Totem tile, and it leaves enemy stats, damage and loot unchanged. Removing the mod leaves the world loadable; tModLoader keeps the totems as placeholders until the mod is back.
 
-Source, issues and release notes: https://github.com/cjber/enemy-pathfinding
+## Support
+
+Free, with nothing locked behind it. If it saves you time, you can [sponsor me on GitHub](https://github.com/sponsors/cjber), which takes no fees, or [buy me a coffee on Ko-fi](https://ko-fi.com/cjber). For help or bug reports, [join me on Discord](https://discord.gg/FpHugGxRJY) or [open an issue](https://github.com/cjber/enemy-pathfinding/issues).
+
+[![Join me on Discord](https://raw.githubusercontent.com/cjber/forever-core/main/docs/discord-button.png)](https://discord.gg/FpHugGxRJY) [![Sponsor me on GitHub](https://raw.githubusercontent.com/cjber/forever-core/main/docs/github-sponsors-button.png)](https://github.com/sponsors/cjber) [![Support me on Ko-fi](https://raw.githubusercontent.com/cjber/forever-core/main/docs/kofi-button.png)](https://ko-fi.com/cjber)
+
+Made by Cillian Berragan · [cillian.dev](https://cillian.dev/) · [GitHub](https://github.com/cjber)

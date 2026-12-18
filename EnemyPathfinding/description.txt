@@ -1,1 +1,1 @@
-Routes stuck hostile ground enemies (fighter AI: zombies, skeletons and similar) around walls, cliffs and pits so they reach the player instead of pushing into obstacles.
+Hostile ground enemies (zombies, skeletons and similar) find routes around walls, cliffs and pits to reach you. Craft a Lure Totem to lead them into a trap, and a Surveyor's Lens to see the route each enemy is taking.

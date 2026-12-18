@@ -34,10 +34,19 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         "house-stuck.png",
         "lead-tower-house.png",
+        "lure-totem-pit.png",
+        "items.png",
     };
 
-    // The last shot is the lead: a night scene in a three-storey house.
+    // The lead is a night scene in a three-storey house; the pit shows a Lure Totem at the bottom of a trap.
+    const int StuckShot = 0;
     const int LeadShot = 1;
+    const int PitShot = 2;
+    const int CraftShot = 3;
+    const int PitLeft = 8;
+    const int PitRight = 18;
+    const int PitDepth = 8;
+    const int PitTotemX = 13;
 
     // Share of the frame height above the ground line, which leaves only a few daylit tiles below it.
     const float GroundLine = 0.86f;
@@ -65,11 +74,11 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     Vector2 cameraFocus;
     float zoom = 2.2f;
     readonly List<int> hostiles = new();
+    Mod pathMod;
     GlobalNPC pathGlobal;
     FieldInfo slotField;
     FieldInfo stateField;
     PropertyInfo activeProperty;
-    object clientConfig;
     object serverConfig;
 
     public override void Load()
@@ -111,13 +120,13 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         if (!active || Main.dedServ)
             return;
         Mod mod = ModLoader.GetMod("EnemyPathfinding");
+        pathMod = mod;
         Assembly assembly = mod.GetType().Assembly;
         pathGlobal = mod.Find<GlobalNPC>("EnemyPathfindingGlobalNPC");
         Type slotType = assembly.GetType("EnemyPathfinding.Common.NavigatorSlot");
         slotField = pathGlobal.GetType().GetField("Slot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         stateField = slotType.GetField("State", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         activeProperty = assembly.GetType("EnemyPathfinding.Common.NavigatorState").GetProperty("Active");
-        clientConfig = ConfigInstance(assembly, "EnemyPathfinding.Common.EnemyPathfindingClientConfig");
         serverConfig = ConfigInstance(assembly, "EnemyPathfinding.Common.EnemyPathfindingConfig");
         FindForestSite();
         Mod.Logger.Info($"{Prefix} base=({baseX},{groundY})");
@@ -164,8 +173,10 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             LogHostiles();
         bool ready = shotIndex switch
         {
-            0 => timer > 300 && StuckReady(),
-            _ => timer > 20 && LeadReady(),
+            StuckShot => timer > 300 && StuckReady(),
+            LeadShot => timer > 20 && LeadReady(),
+            PitShot => timer > 20 && PitReady(),
+            _ => timer > 90,
         };
         if (ready)
         {
@@ -195,20 +206,42 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         player.selectedItem = 0;
         player.inventory[0].SetDefaults(ItemID.SilverBroadsword);
         player.direction = -1;
-        // The lead runs the mod with its route overlay; the day house shows enemies with the mod off.
-        SetFlag(serverConfig, "Enabled", index == LeadShot);
-        SetFlag(clientConfig, "ShowPathDebug", index == LeadShot);
+        // The day house shows enemies with the mod off; every other shot runs it.
+        SetFlag(serverConfig, "Enabled", index != StuckShot);
         night = index == LeadShot;
         houseWidth = night ? NightHouseWidth : DayHouseWidth;
-        if (night)
+        if (index == LeadShot)
+        {
+            // The lead wears the Surveyor's Lens, which draws the routes.
             player.AddBuff(BuffID.Shine, 60 * 60 * 30);
+            player.armor[5].SetDefaults(ItemOf("SurveyorsLens"));
+        }
         anyRouted = false;
         storeys = night ? 3 : 2;
         ResetSite();
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
-        BuildHouse();
-        if (night)
+        if (index == PitShot)
         {
+            BuildPit();
+            Frame(player, 3.2f, PitTotemX + 1, -40, 0, 0.36f);
+            SpawnHostile(26, NPCID.Zombie);
+            SpawnHostile(31, NPCID.FemaleZombie);
+            SpawnHostile(36, NPCID.BaldZombie);
+        }
+        else if (index == CraftShot)
+        {
+            BuildWorkshop();
+            Stock(player, 0, ItemOf("LureTotem"), 5);
+            Stock(player, 1, ItemOf("SurveyorsLens"), 1);
+            Stock(player, 2, ItemID.Wood, 80);
+            Stock(player, 3, ItemID.Torch, 30);
+            Frame(player, 3.4f, 9, 10, 0, 0.84f);
+            Main.hideUI = false;
+            Main.playerInventory = false;
+        }
+        else if (index == LeadShot)
+        {
+            BuildHouse();
             Frame(player, 2.3f, houseWidth / 2, 13, FloorHeight * (storeys - 1));
             // Walkers of one kind, spread out so none overlaps another on the way in.
             SpawnHostile(-4, NPCID.Zombie);
@@ -217,6 +250,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
         else
         {
+            BuildHouse();
             Frame(player, 2.6f, 8, 13, FloorHeight);
             SpawnHostile(-8, NPCID.GoblinPeon);
             SpawnHostile(-5, NPCID.GoblinPeon);
@@ -226,13 +260,13 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     }
 
     /// <summary>Stands the player on a tile of the site and centres the frame so the ground sits low in the picture.</summary>
-    void Frame(Player player, float shotZoom, int focusTileX, int playerTileX, int standRise)
+    void Frame(Player player, float shotZoom, int focusTileX, int playerTileX, int standRise, float groundLine = GroundLine)
     {
         zoom = shotZoom;
         player.position = new Vector2((baseX + playerTileX) * 16f + 8f - player.width / 2f, (groundY - standRise) * 16f - player.height);
         player.velocity = Vector2.Zero;
         player.fallStart = player.fallStart2 = (int)(player.position.Y / 16f);
-        cameraFocus = new Vector2((baseX + focusTileX) * 16f + 8f, groundY * 16f - (GroundLine - 0.5f) * Main.screenHeight / zoom);
+        cameraFocus = new Vector2((baseX + focusTileX) * 16f + 8f, groundY * 16f - (groundLine - 0.5f) * Main.screenHeight / zoom);
     }
 
     void Ambient(Player player)
@@ -244,13 +278,23 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Main.eclipse = false;
         Main.pumpkinMoon = false;
         Main.snowMoon = false;
-        if (!night)
+        if (shotIndex == StuckShot)
         {
             // Goblins only keep chasing a player above ground in daylight while their invasion is on.
             Main.invasionType = InvasionID.GoblinArmy;
             Main.invasionSize = Main.invasionSizeStart = 1000;
             Main.invasionDelay = 0;
             Main.invasionX = Main.spawnTileX;
+        }
+        else
+        {
+            Main.invasionType = 0;
+            Main.invasionProgress = 0;
+            Main.invasionProgressMax = 0;
+            Main.invasionProgressIcon = 0;
+            Main.invasionProgressWave = 0;
+            Main.invasionProgressDisplayLeft = 0;
+            Main.invasionProgressAlpha = 0;
         }
         if (Main.raining)
             Main.StopRain();
@@ -421,7 +465,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     /// <summary>Clears trees and anything else above the site and lays level grass over fresh dirt.</summary>
     void ResetSite()
     {
-        for (int x = -6; x <= 36; x++)
+        for (int x = -48; x <= 44; x++)
         {
             for (int y = groundY - 36; y < groundY; y++)
                 Wipe(baseX + x, y);
@@ -513,6 +557,97 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         }
         WorldGen.RangeFrame(baseX - 4, groundY - 36, baseX + right + 4, groundY + 2);
         Mod.Logger.Info($"{Prefix} house door={door} table={table} chair={chair} bed={bed} bookcase={bookcase}");
+    }
+
+    int ItemOf(string item) => pathMod.Find<ModItem>(item).Type;
+
+    static void Stock(Player player, int slot, int type, int stack)
+    {
+        player.inventory[slot].SetDefaults(type);
+        player.inventory[slot].stack = stack;
+    }
+
+    /// <summary>A stone-brick pit with spikes at both edges and a Lure Totem standing in the middle of its floor.</summary>
+    void BuildPit()
+    {
+        // Open the grass over the pit.
+        for (int x = PitLeft; x <= PitRight; x++)
+            Wipe(baseX + x, groundY);
+        for (int x = PitLeft - 1; x <= PitRight + 1; x++)
+        {
+            for (int y = 1; y <= PitDepth + 1; y++)
+            {
+                bool shell = x == PitLeft - 1 || x == PitRight + 1 || y == PitDepth + 1;
+                if (shell)
+                {
+                    Solid(x, -y, TileID.GrayBrick);
+                }
+                else
+                {
+                    Wipe(baseX + x, groundY + y);
+                    Wall(x, -y, WallID.GrayBrick);
+                }
+            }
+        }
+        foreach (int x in new[] { PitLeft, PitLeft + 1, PitRight - 1, PitRight })
+            WorldGen.PlaceTile(baseX + x, groundY + PitDepth, TileID.Spikes, true);
+        foreach (int x in new[] { PitLeft + 1, PitRight - 1 })
+            WorldGen.PlaceTile(baseX + x, groundY + 4, TileID.Torches, true);
+        ushort totem = (ushort)pathMod.Find<ModTile>("LureTotemTile").Type;
+        for (int cell = 0; cell < 2; cell++)
+        {
+            Put(baseX + PitTotemX, groundY + PitDepth - 1 + cell, totem);
+            Main.tile[baseX + PitTotemX, groundY + PitDepth - 1 + cell].TileFrameY = (short)(cell * 18);
+        }
+        // A few torches along the rim, where a player would light the approach.
+        foreach (int x in new[] { 2, 24, 30 })
+            WorldGen.PlaceTile(baseX + x, groundY - 1, TileID.Torches, true);
+        WorldGen.RangeFrame(baseX - 4, groundY - 10, baseX + 40, groundY + PitDepth + 3);
+    }
+
+    /// <summary>A workbench and an anvil on the grass, close enough for the player to craft at both.</summary>
+    void BuildWorkshop()
+    {
+        bool bench = WorldGen.PlaceObject(baseX + 8, groundY - 1, TileID.WorkBenches, true, 0);
+        bool anvil = WorldGen.PlaceObject(baseX + 13, groundY - 1, TileID.Anvils, true, 0);
+        ushort totem = (ushort)pathMod.Find<ModTile>("LureTotemTile").Type;
+        for (int cell = 0; cell < 2; cell++)
+        {
+            Put(baseX + 12, groundY - 2 + cell, totem);
+            Main.tile[baseX + 12, groundY - 2 + cell].TileFrameY = (short)(cell * 18);
+        }
+        Mod.Logger.Info($"{Prefix} workshop bench={bench} anvil={anvil}");
+    }
+
+    /// <summary>The pit moment: at least two zombies have dropped into the pit and walk toward the totem, which is still in clear view.</summary>
+    bool PitReady()
+    {
+        int walking = 0;
+        int inside = 0;
+        foreach (int index in hostiles)
+        {
+            NPC npc = Main.npc[index];
+            if (!npc.active)
+                continue;
+            float tileX = npc.Center.X / 16f - baseX;
+            bool inPit = npc.Bottom.Y > (groundY + PitDepth - 2) * 16f && tileX > PitTotemX + 2f && tileX < PitRight + 1f;
+            if (HeldTicks(npc) > 0 || Routed(npc))
+                anyRouted = true;
+            if (inPit && InFrame(npc.Center, 10f))
+            {
+                inside++;
+                if (npc.velocity.X < -0.3f)
+                    walking++;
+            }
+        }
+        return walking >= 1 && inside >= 2;
+    }
+
+    int HeldTicks(NPC npc)
+    {
+        object slot = slotField.GetValue(npc.GetGlobalNPC(pathGlobal));
+        object lure = slot.GetType().GetField("Lure").GetValue(slot);
+        return (int)lure.GetType().GetProperty("HeldTicks").GetValue(lure);
     }
 
     void SpawnHostile(int tileX, int type)

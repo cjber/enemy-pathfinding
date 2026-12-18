@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using EnemyPathfinding.Content;
 using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
@@ -51,11 +52,6 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
             Check("excluded enemies defaults to empty", config.ExcludedNpcs != null && config.ExcludedNpcs.Count == 0);
         }
 
-        EnemyPathfindingClientConfig clientConfig = ModContent.GetInstance<EnemyPathfindingClientConfig>();
-        Check("client config loaded", clientConfig != null);
-        if (clientConfig != null)
-            Check("debug overlay defaults to off", !clientConfig.ShowPathDebug);
-
         Check("server config name is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.DisplayName"));
         Check("enable setting label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.Enabled.Label"));
         Check("enable setting tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.Enabled.Tooltip"));
@@ -73,9 +69,20 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         Check("liquid avoidance tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.AvoidLiquids.Tooltip"));
         Check("excluded enemies label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.ExcludedNpcs.Label"));
         Check("excluded enemies tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingConfig.ExcludedNpcs.Tooltip"));
-        Check("client config name is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingClientConfig.DisplayName"));
-        Check("debug overlay label is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingClientConfig.ShowPathDebug.Label"));
-        Check("debug overlay tooltip is localised", IsLocalised("Mods.EnemyPathfinding.Configs.EnemyPathfindingClientConfig.ShowPathDebug.Tooltip"));
+        Check("lure totem item is named", IsLocalised("Mods.EnemyPathfinding.Items.LureTotem.DisplayName"));
+        Check("lure totem item has a tooltip", IsLocalised("Mods.EnemyPathfinding.Items.LureTotem.Tooltip"));
+        Check("lure totem tile has a map entry", IsLocalised("Mods.EnemyPathfinding.Tiles.LureTotemTile.MapEntry"));
+        Check("surveyor's lens is named", IsLocalised("Mods.EnemyPathfinding.Items.SurveyorsLens.DisplayName"));
+        Check("surveyor's lens has a tooltip", IsLocalised("Mods.EnemyPathfinding.Items.SurveyorsLens.Tooltip"));
+
+        var totemItem = new Item();
+        totemItem.SetDefaults(ModContent.ItemType<LureTotem>());
+        Check("the lure totem item places the totem tile", totemItem.createTile == ModContent.TileType<LureTotemTile>());
+        var lensItem = new Item();
+        lensItem.SetDefaults(ModContent.ItemType<SurveyorsLens>());
+        Check("the surveyor's lens is an accessory", lensItem.accessory);
+        Check("the lure totem has a recipe", HasRecipe(ModContent.ItemType<LureTotem>()));
+        Check("the surveyor's lens has a recipe", HasRecipe(ModContent.ItemType<SurveyorsLens>()));
 
         Check("eligibility rule accepts a fighter-AI ground enemy", EnemyRules.IsEligible(true, 100, false, false, false, false, false, false, EnemyRules.FighterAiStyle, false, false));
         Check("eligibility rule rejects an excluded enemy", !EnemyRules.IsEligible(true, 100, false, false, false, false, false, false, EnemyRules.FighterAiStyle, false, false, excluded: true));
@@ -189,6 +196,31 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         check("world planner routes through a closed door for door openers", doorPlanned && doorPath.Exists(p => p.X == arenaX + 20));
         check("world planner treats a closed door as a wall otherwise", !doorBlocked && blockedPath.Count == 0);
 
+        // Lure totem: the system finds a placed totem by its lower cell and the planner reaches it over a wall.
+        ClearArena(arenaX - 4, top, width + 8, 50);
+        for (int x = arenaX; x < arenaX + width; x++)
+            SetTile(x, baseY, stone);
+        for (int x = arenaX + 12; x <= arenaX + 13; x++)
+        {
+            for (int y = baseY - 3; y < baseY; y++)
+                SetTile(x, y, stone);
+        }
+        int totemX = arenaX + 20;
+        PlaceTotem(totemX, baseY - 1);
+        var totems = ModContent.GetInstance<LureTotemSystem>();
+        totems.Refresh(new[] { (arenaX + 4, baseY - 2) });
+        check("the lure totem system finds a placed totem", totems.Totems.Count == 1 && totems.Totems[0] == new TilePoint(totemX, baseY - 1) && totems.IsTotem(totems.Totems[0]));
+        check("an enemy far from the player picks the totem", LureRules.Nearest(totems.Totems, arenaX + 4, baseY - 1, 60) == 0);
+        bool totemPlanned = system.TryPlanRoute(
+            arenaX + 4, baseY - 1, totemX, baseY - 1, 3, 1, 60, 4, 18, true, false,
+            out List<TilePoint> totemPath,
+            out TilePoint totemGoal);
+        check("world planner routes over a wall to a lure totem", totemPlanned && totemGoal == new TilePoint(totemX, baseY - 1) && totemPath.Exists(p => p.X == arenaX + 12 || p.X == arenaX + 13));
+        Tile broken = Main.tile[totemX, baseY - 1];
+        broken.HasTile = false;
+        totems.Refresh(new[] { (arenaX + 4, baseY - 2) });
+        check("a broken totem leaves the list", totems.Totems.Count == 0);
+
         ClearArena(arenaX - 4, top, width + 8, 50);
 
         // Slot reuse: a fresh spawn in a freed NPC slot must not inherit the dead enemy's route.
@@ -235,6 +267,29 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         tile.TileType = type;
         tile.IsActuated = false;
         tile.LiquidAmount = 0;
+    }
+
+    private static void PlaceTotem(int x, int feetY)
+    {
+        ushort type = (ushort)ModContent.TileType<LureTotemTile>();
+        for (int cell = 0; cell < 2; cell++)
+        {
+            Tile tile = Main.tile[x, feetY - 1 + cell];
+            tile.HasTile = true;
+            tile.TileType = type;
+            tile.TileFrameX = 0;
+            tile.TileFrameY = (short)(cell * LureTotemTile.BottomFrameY);
+        }
+    }
+
+    private static bool HasRecipe(int itemType)
+    {
+        foreach (Recipe recipe in Main.recipe)
+        {
+            if (recipe.createItem.type == itemType)
+                return true;
+        }
+        return false;
     }
 
     private static void SetLiquid(int x, int y, byte amount)
