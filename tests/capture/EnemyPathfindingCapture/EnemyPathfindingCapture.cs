@@ -33,12 +33,11 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         "house-route.png",
         "house-stuck.png",
-        "lead-bloodmoon-house.png",
         "lead-tower-house.png",
     };
 
-    // Shots taken by default; the lead candidates only run when CAPTURE_ONLY names them.
-    const int DefaultShots = 2;
+    // The last shot is the lead: a night scene in a three-storey house.
+    const int LeadShot = 2;
 
     // Share of the frame height above the ground line, which leaves only a few daylit tiles below it.
     const float GroundLine = 0.86f;
@@ -54,7 +53,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     string captureDir = "";
     int shotIndex = -1;
     int savedCount;
-    readonly List<int> order = new();
     int houseWidth = DayHouseWidth;
     int storeys = 2;
     bool night;
@@ -83,21 +81,6 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         if (string.IsNullOrEmpty(captureDir))
             captureDir = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots");
         Directory.CreateDirectory(captureDir);
-        string only = Environment.GetEnvironmentVariable("CAPTURE_ONLY");
-        if (string.IsNullOrEmpty(only))
-        {
-            for (int i = 0; i < DefaultShots; i++) order.Add(i);
-        }
-        else
-        {
-            foreach (string name in only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                int index = Array.IndexOf(ShotFiles, name.EndsWith(".png") ? name : name + ".png");
-                if (index < 0)
-                    throw new ArgumentException($"CAPTURE_ONLY names an unknown shot: {name}");
-                order.Add(index);
-            }
-        }
         Main.OnPostDraw += OnPostDraw;
     }
 
@@ -172,7 +155,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             return;
         if (shotIndex < 0)
         {
-            StartShot(order[savedCount]);
+            StartShot(savedCount);
             return;
         }
         Ambient(player);
@@ -216,12 +199,12 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         // The route runs in the first shot; the second shows the same house with the mod off.
         SetFlag(serverConfig, "Enabled", index != 1);
         SetFlag(clientConfig, "ShowPathDebug", index != 1);
-        night = index >= DefaultShots;
+        night = index == LeadShot;
         houseWidth = night ? NightHouseWidth : DayHouseWidth;
         if (night)
             player.AddBuff(BuffID.Shine, 60 * 60 * 30);
         anyRouted = false;
-        storeys = ShotFiles[index] == "lead-tower-house.png" ? 3 : 2;
+        storeys = night ? 3 : 2;
         ResetSite();
         Wear(player, ItemID.GoldHelmet, ItemID.GoldChainmail, ItemID.GoldGreaves);
         BuildHouse();
@@ -257,7 +240,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     {
         Main.dayTime = !night;
         Main.dayRate = 0.0;
-        Main.time = 16200.0;
+        Main.time = night ? 1500.0 : 16200.0;
         Main.bloodMoon = false;
         Main.eclipse = false;
         Main.pumpkinMoon = false;
@@ -493,10 +476,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             // Stair platforms, each two tiles above the last.
             for (int x = odd ? 3 : 5; x <= (odd ? 5 : 7); x++)
                 Solid(x, baseRow + 2, TileID.Platforms);
-            // The lead's top step reaches the floor edge so the planner can walk it; the day house keeps a
-            // one-tile gap that vanilla enemies cannot cross.
-            int topStep = night ? 1 : 0;
-            for (int x = odd ? 8 : 1; x <= (odd ? 10 : 3) + topStep; x++)
+            // The top step reaches the floor edge so the planner can walk it.
+            for (int x = odd ? 8 : 1; x <= (odd ? 11 : 4); x++)
                 Solid(x, baseRow + 4, TileID.Platforms);
         }
         // Windows let light in.
@@ -539,7 +520,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         for (int floor = 0; floor < storeys; floor++)
         {
             // A few wall torches where a player would hang them; the day house keeps its even row.
-            int[] torchXs = night ? new[] { 6, 16, 23 } : new[] { 3, 8, 13 };
+            int[] torchXs = night ? new[] { 6, 16, 23 } : new[] { 1, 12, 15 };
             foreach (int x in torchXs)
                 WorldGen.PlaceTile(baseX + x, groundY - floor * FloorHeight - 4, TileID.Torches, true);
         }

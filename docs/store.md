@@ -2,6 +2,10 @@
 
 Routes stuck hostile ground enemies around walls, cliffs and pits so they reach the player instead of pushing into obstacles. Works on fighter-AI enemies such as zombies and skeletons.
 
+![A three-storey wooden house at night with a green route line climbing through the floor gaps toward a player upstairs, zombies on the way](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/lead-tower-house.png)
+
+Zombies plan a route up through the house (green line: the mod's path overlay).
+
 ![Goblin peons routing through the doorway and up platform stairs of a two-storey wooden house, with the green route overlay](https://raw.githubusercontent.com/cjber/enemy-pathfinding/main/docs/screenshots/house-route.png)
 
 Goblin peons walk in through the doorway, go to the platform stairs and climb through the hole in the floor to reach the player upstairs. The green line is the path debug overlay.
