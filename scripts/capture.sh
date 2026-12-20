@@ -41,7 +41,9 @@ if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-daemon >/dev/null 2
     sleep 0.05
   done
   if [[ -s $bus_address_file ]]; then
-    IFS= read -r private_bus_address < "$bus_address_file"
+    if ! IFS= read -r private_bus_address < "$bus_address_file"; then
+      private_bus_address=
+    fi
   fi
   set -e
   rm -f "$bus_address_file"
@@ -56,6 +58,8 @@ if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-daemon >/dev/null 2
     exit 1
   fi
   export DBUS_SESSION_BUS_ADDRESS="$private_bus_address"
+  trap 'cleanup_private_bus; exit 130' INT
+  trap 'cleanup_private_bus; exit 143' TERM
 fi
 cd "$(dirname "$0")/.."
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
