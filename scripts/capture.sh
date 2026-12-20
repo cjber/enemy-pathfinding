@@ -2,58 +2,28 @@
 # Rebuilds docs/screenshots from a fresh fixed-seed world with the mod and the test-only
 # capture helper loaded. Runs the tModLoader client on its own Xvfb display, never the user's.
 set -euo pipefail
-# Steam needs a D-Bus session bus. When the caller has none and dbus-run-session is
-# available, run this script under a private bus while this process stays as the
-# supervisor: TERM/INT is forwarded to the capture script, whose cleanup finishes
-# before the wrapper exits and this script returns.
-if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/null 2>&1; then
-  dbus_pidfile=$(mktemp "${TMPDIR:-/tmp}/capture-dbus-pid.XXXXXX")
-  dbus_wrapper=
-  dbus_capture=
-  dbus_stop=
-  stop_dbus_capture() {
-    dbus_stop=$1
-    if [[ -n ${dbus_capture:-} ]]; then
-      kill -TERM "$dbus_capture" 2>/dev/null || true
-    fi
-  }
-  trap 'stop_dbus_capture 130' INT
-  trap 'stop_dbus_capture 143' TERM
-  setsid dbus-run-session -- bash -c 'echo "$$" > "$1"; shift; exec bash "$@"' _ "$dbus_pidfile" "$0" "$@" &
-  dbus_wrapper=$!
-  for _ in {1..200}; do
-    [[ -s $dbus_pidfile ]] && break
-    [[ -n ${dbus_stop:-} ]] && break
-    kill -0 "$dbus_wrapper" 2>/dev/null || break
-    sleep 0.05
-  done
-  if [[ -s $dbus_pidfile ]]; then
-    dbus_capture=$(cat "$dbus_pidfile")
-    rm -f "$dbus_pidfile"
-    if [[ -n ${dbus_stop:-} ]]; then
-      kill -TERM "$dbus_capture" 2>/dev/null || true
-    fi
-  else
-    rm -f "$dbus_pidfile"
-    if [[ -n ${dbus_stop:-} ]]; then
-      kill -TERM -- -"$dbus_wrapper" 2>/dev/null || true
-    fi
+# Steam needs a D-Bus session bus. When the caller has none and dbus-daemon is
+# available, start a private session bus and export its address; cleanup stops it.
+private_bus_pid=
+cleanup_private_bus() {
+  if [[ -n ${private_bus_pid:-} ]]; then
+    kill "$private_bus_pid" 2>/dev/null || true
+    private_bus_pid=
   fi
-  set +e
-  wait "$dbus_wrapper"
-  dbus_status=$?
-  while kill -0 "$dbus_wrapper" 2>/dev/null; do
-    wait "$dbus_wrapper"
-    dbus_status=$?
-  done
-  set -e
-  rm -f "$dbus_pidfile"
-  if [[ -n ${dbus_stop:-} ]]; then
-    trap - INT TERM
-    exit "$dbus_stop"
+}
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-daemon >/dev/null 2>&1; then
+  trap cleanup_private_bus EXIT
+  trap 'cleanup_private_bus; exit 130' INT
+  trap 'cleanup_private_bus; exit 143' TERM
+  bus_info=$(dbus-daemon --session --fork --print-address=1 --print-pid=1)
+  private_bus_address=$(printf '%s\n' "$bus_info" | sed -n '1p')
+  private_bus_pid=$(printf '%s\n' "$bus_info" | sed -n '2p')
+  if [[ -z $private_bus_address || ! $private_bus_pid =~ ^[0-9]+$ ]]; then
+    cleanup_private_bus
+    echo "could not start private D-Bus session" >&2
+    exit 1
   fi
-  trap - INT TERM
-  exit "$dbus_status"
+  export DBUS_SESSION_BUS_ADDRESS="$private_bus_address"
 fi
 cd "$(dirname "$0")/.."
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
@@ -152,6 +122,7 @@ cleanup() {
       wait "$steam_xvfb_pid" 2>/dev/null || true
     fi
   fi
+  cleanup_private_bus
 }
 trap cleanup EXIT
 trap 'exit 130' INT
