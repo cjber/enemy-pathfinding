@@ -10,30 +10,48 @@ if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/n
   dbus_pidfile=$(mktemp "${TMPDIR:-/tmp}/capture-dbus-pid.XXXXXX")
   dbus_wrapper=
   dbus_capture=
-  forward_dbus_signal() {
+  dbus_stop=
+  stop_dbus_capture() {
+    dbus_stop=$1
     if [[ -n ${dbus_capture:-} ]]; then
       kill -TERM "$dbus_capture" 2>/dev/null || true
     fi
   }
-  trap 'forward_dbus_signal; [[ -n ${dbus_wrapper:-} ]] && wait "$dbus_wrapper"; exit 130' INT
-  trap 'forward_dbus_signal; [[ -n ${dbus_wrapper:-} ]] && wait "$dbus_wrapper"; exit 143' TERM
-  dbus-run-session -- bash -c 'echo "$$" > "$1"; shift; exec bash "$@"' _ "$dbus_pidfile" "$0" "$@" &
+  trap 'stop_dbus_capture 130' INT
+  trap 'stop_dbus_capture 143' TERM
+  setsid dbus-run-session -- bash -c 'echo "$$" > "$1"; shift; exec bash "$@"' _ "$dbus_pidfile" "$0" "$@" &
   dbus_wrapper=$!
-  for _ in {1..100}; do [[ -s $dbus_pidfile ]] && break; sleep 0.05; done
-  if [[ ! -s $dbus_pidfile ]]; then
-    echo "could not start capture session bus" >&2
-    kill -TERM "$dbus_wrapper" 2>/dev/null || true
-    wait "$dbus_wrapper" 2>/dev/null || true
+  for _ in {1..200}; do
+    [[ -s $dbus_pidfile ]] && break
+    [[ -n ${dbus_stop:-} ]] && break
+    kill -0 "$dbus_wrapper" 2>/dev/null || break
+    sleep 0.05
+  done
+  if [[ -s $dbus_pidfile ]]; then
+    dbus_capture=$(cat "$dbus_pidfile")
     rm -f "$dbus_pidfile"
-    trap - INT TERM
-    exit 1
+    if [[ -n ${dbus_stop:-} ]]; then
+      kill -TERM "$dbus_capture" 2>/dev/null || true
+    fi
+  else
+    rm -f "$dbus_pidfile"
+    if [[ -n ${dbus_stop:-} ]]; then
+      kill -TERM -- -"$dbus_wrapper" 2>/dev/null || true
+    fi
   fi
-  dbus_capture=$(cat "$dbus_pidfile")
-  rm -f "$dbus_pidfile"
   set +e
   wait "$dbus_wrapper"
   dbus_status=$?
+  while kill -0 "$dbus_wrapper" 2>/dev/null; do
+    wait "$dbus_wrapper"
+    dbus_status=$?
+  done
   set -e
+  rm -f "$dbus_pidfile"
+  if [[ -n ${dbus_stop:-} ]]; then
+    trap - INT TERM
+    exit "$dbus_stop"
+  fi
   trap - INT TERM
   exit "$dbus_status"
 fi
