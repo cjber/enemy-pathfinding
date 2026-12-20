@@ -3,22 +3,54 @@
 # capture helper loaded. Runs the tModLoader client on its own Xvfb display, never the user's.
 set -euo pipefail
 # Steam needs a D-Bus session bus. When the caller has none and dbus-daemon is
-# available, start a private session bus and export its address; cleanup stops it.
+# available, start and own a private no-fork session daemon, export its address,
+# and stop and reap it from cleanup. The daemon PID is $!, never parsed text.
 private_bus_pid=
+private_bus_address=
+bus_address_file=
 cleanup_private_bus() {
-  if [[ -n ${private_bus_pid:-} ]]; then
-    kill "$private_bus_pid" 2>/dev/null || true
-    private_bus_pid=
+  if [[ ${private_bus_pid:-} =~ ^[0-9]+$ ]]; then
+    kill -TERM "$private_bus_pid" 2>/dev/null || true
+    wait "$private_bus_pid" 2>/dev/null || true
+  fi
+  private_bus_pid=
+  if [[ -n ${bus_address_file:-} ]]; then
+    rm -f "$bus_address_file"
+    bus_address_file=
   fi
 }
 if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-daemon >/dev/null 2>&1; then
+  private_bus_pending=
+  request_private_bus_stop() {
+    private_bus_pending=$1
+    if [[ ${private_bus_pid:-} =~ ^[0-9]+$ ]]; then
+      kill -TERM "$private_bus_pid" 2>/dev/null || true
+    fi
+  }
   trap cleanup_private_bus EXIT
-  trap 'cleanup_private_bus; exit 130' INT
-  trap 'cleanup_private_bus; exit 143' TERM
-  bus_info=$(dbus-daemon --session --fork --print-address=1 --print-pid=1)
-  private_bus_address=$(printf '%s\n' "$bus_info" | sed -n '1p')
-  private_bus_pid=$(printf '%s\n' "$bus_info" | sed -n '2p')
-  if [[ -z $private_bus_address || ! $private_bus_pid =~ ^[0-9]+$ ]]; then
+  trap 'request_private_bus_stop 130' INT
+  trap 'request_private_bus_stop 143' TERM
+  bus_address_file=$(mktemp "${TMPDIR:-/tmp}/capture-dbus-address.XXXXXX")
+  dbus-daemon --session --nofork --print-address=1 > "$bus_address_file" 2>/dev/null &
+  private_bus_pid=$!
+  set +e
+  for _ in {1..200}; do
+    [[ -s $bus_address_file ]] && break
+    [[ -n ${private_bus_pending:-} ]] && break
+    kill -0 "$private_bus_pid" 2>/dev/null || break
+    sleep 0.05
+  done
+  if [[ -s $bus_address_file ]]; then
+    IFS= read -r private_bus_address < "$bus_address_file"
+  fi
+  set -e
+  rm -f "$bus_address_file"
+  bus_address_file=
+  if [[ -n ${private_bus_pending:-} ]]; then
+    cleanup_private_bus
+    exit "$private_bus_pending"
+  fi
+  if [[ -z ${private_bus_address:-} || ! ${private_bus_pid:-} =~ ^[0-9]+$ ]]; then
     cleanup_private_bus
     echo "could not start private D-Bus session" >&2
     exit 1
