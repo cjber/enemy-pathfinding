@@ -3,19 +3,35 @@
 # capture helper loaded. Runs the tModLoader client on its own Xvfb display, never the user's.
 set -euo pipefail
 # Steam needs a D-Bus session bus. When the caller has none and dbus-run-session is
-# available, run this script under a private bus in its own process group so a
-# TERM/INT to this script reaches the script that owns the capture cleanup.
+# available, run this script under a private bus while this process stays as the
+# supervisor: TERM/INT is forwarded to the capture script, whose cleanup finishes
+# before the wrapper exits and this script returns.
 if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/null 2>&1; then
-  setsid dbus-run-session -- "$BASH" "$0" "$@" &
-  dbus_child=$!
+  dbus_pidfile=$(mktemp "${TMPDIR:-/tmp}/capture-dbus-pid.XXXXXX")
+  dbus_wrapper=
+  dbus_capture=
   forward_dbus_signal() {
-    kill -TERM -- -"$dbus_child" 2>/dev/null || true
-    wait "$dbus_child" 2>/dev/null || true
+    if [[ -n ${dbus_capture:-} ]]; then
+      kill -TERM "$dbus_capture" 2>/dev/null || true
+    fi
   }
-  trap 'forward_dbus_signal; exit 130' INT
-  trap 'forward_dbus_signal; exit 143' TERM
+  trap 'forward_dbus_signal; [[ -n ${dbus_wrapper:-} ]] && wait "$dbus_wrapper"; exit 130' INT
+  trap 'forward_dbus_signal; [[ -n ${dbus_wrapper:-} ]] && wait "$dbus_wrapper"; exit 143' TERM
+  dbus-run-session -- bash -c 'echo "$$" > "$1"; shift; exec bash "$@"' _ "$dbus_pidfile" "$0" "$@" &
+  dbus_wrapper=$!
+  for _ in {1..100}; do [[ -s $dbus_pidfile ]] && break; sleep 0.05; done
+  if [[ ! -s $dbus_pidfile ]]; then
+    echo "could not start capture session bus" >&2
+    kill -TERM "$dbus_wrapper" 2>/dev/null || true
+    wait "$dbus_wrapper" 2>/dev/null || true
+    rm -f "$dbus_pidfile"
+    trap - INT TERM
+    exit 1
+  fi
+  dbus_capture=$(cat "$dbus_pidfile")
+  rm -f "$dbus_pidfile"
   set +e
-  wait "$dbus_child"
+  wait "$dbus_wrapper"
   dbus_status=$?
   set -e
   trap - INT TERM
