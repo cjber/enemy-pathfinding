@@ -2,10 +2,24 @@
 # Rebuilds docs/screenshots from a fresh fixed-seed world with the mod and the test-only
 # capture helper loaded. Runs the tModLoader client on its own Xvfb display, never the user's.
 set -euo pipefail
-# Steam needs a D-Bus session bus. Re-exec under a private one when the caller has no bus;
-# an existing bus is preserved, and cleanup stays in the same bus.
+# Steam needs a D-Bus session bus. When the caller has none and dbus-run-session is
+# available, run this script under a private bus in its own process group so a
+# TERM/INT to this script reaches the script that owns the capture cleanup.
 if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/null 2>&1; then
-  exec dbus-run-session -- "$0" "$@"
+  setsid dbus-run-session -- "$BASH" "$0" "$@" &
+  dbus_child=$!
+  forward_dbus_signal() {
+    kill -TERM -- -"$dbus_child" 2>/dev/null || true
+    wait "$dbus_child" 2>/dev/null || true
+  }
+  trap 'forward_dbus_signal; exit 130' INT
+  trap 'forward_dbus_signal; exit 143' TERM
+  set +e
+  wait "$dbus_child"
+  dbus_status=$?
+  set -e
+  trap - INT TERM
+  exit "$dbus_status"
 fi
 cd "$(dirname "$0")/.."
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
