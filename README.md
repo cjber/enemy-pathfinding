@@ -13,7 +13,7 @@ Zombies work out a route up through your house to reach you, shown here with the
 
 ## Install
 
-Requires tModLoader for Terraria 1.4.4 (tested with tModLoader 2026.10.3.1 on Linux).
+Requires tModLoader for Terraria 1.4.4.
 
 Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858196924), then enable **Enemy Pathfinding** in tModLoader under Workshop > Manage Mods. To install by hand, copy `enemy-pathfinding.tmod` from the latest release into tModLoader's `Mods` folder. For multiplayer, enable it on the server and on every client.
 
