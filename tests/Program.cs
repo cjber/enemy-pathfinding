@@ -624,6 +624,59 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     }
 }
 
+// ---------- Live capture grid for the lead three-storey house ----------
+
+{
+    string[] lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "fixtures", "live-three-storey-grid.txt"));
+    string originLine = lines.First(line => line.StartsWith("origin="));
+    string[] parts = originLine.Split(' ');
+    int[] origin = parts[0]["origin=".Length..].Split(',').Select(int.Parse).ToArray();
+    int width = int.Parse(parts[1]["width=".Length..]);
+    int height = int.Parse(parts[2]["height=".Length..]);
+    var liveKinds = new Dictionary<(int, int), TileKind>();
+    foreach (string line in lines)
+    {
+        if (line.StartsWith("#") || line.StartsWith("origin=") || line.StartsWith("chars:"))
+            continue;
+        int colon = line.IndexOf(':');
+        int y = int.Parse(line[..colon]);
+        string row = line[(colon + 1)..];
+        for (int i = 0; i < row.Length; i++)
+        {
+            liveKinds[(origin[0] + i, y)] = row[i] switch
+            {
+                '#' => TileKind.Solid,
+                '=' => TileKind.Platform,
+                'D' => TileKind.Door,
+                _ => TileKind.Empty,
+            };
+        }
+    }
+
+    TileKind LiveKind(int x, int y) => liveKinds.TryGetValue((x, y), out TileKind kind) ? kind : TileKind.Solid;
+    var liveStart = new TilePoint(2099, 206);
+    var liveGoal = new TilePoint(2099, 194);
+    var liveSettings = new PathSettings(3, 4, 18, 1, 1, 3500);
+    (int left, int right, int top, int bottom) = GridPathfinder.SampleBounds(liveStart.X, liveStart.Y, liveGoal.X, liveGoal.Y, 60);
+    Check("live house plan samples the full search range around the upper stair", left == 2039 && right == 2159 && top == 180 && bottom == 230);
+    Check("live capture grid dimensions match the sampled bounds", origin[0] == left && origin[1] == top && width == right - left + 1 && height == bottom - top + 1);
+
+    var liveGrid = new PathGrid(left, top, width, height, (x, y) => (LiveKind(x, y), false));
+    bool liveStartFound = GridPathfinder.TryFindStand(liveGrid, liveStart.X, liveStart.Y, 3, 4, out TilePoint foundStart);
+    bool liveGoalFound = GridPathfinder.TryFindStand(liveGrid, liveGoal.X, liveGoal.Y, 3, 8, out TilePoint foundGoal);
+    Check("live house start and goal resolve to stand cells", liveStartFound && foundStart == liveStart && liveGoalFound && foundGoal == liveGoal);
+    List<TilePoint> liveRoute = GridPathfinder.FindPath(liveGrid, foundStart, foundGoal, liveSettings);
+    Check("live house plan routes from the ground floor to the top floor", liveRoute.Count > 0 && liveRoute[0] == liveStart && Math.Abs(liveRoute[^1].X - liveGoal.X) <= 1 && Math.Abs(liveRoute[^1].Y - liveGoal.Y) <= 1);
+
+    int clippedLeft = Math.Min(liveStart.X, liveGoal.X) - 8;
+    int clippedRight = Math.Max(liveStart.X, liveGoal.X) + 8;
+    var clippedGrid = new PathGrid(clippedLeft, top, clippedRight - clippedLeft + 1, height, (x, y) => (LiveKind(x, y), false));
+    GridPathfinder.TryFindStand(clippedGrid, liveStart.X, liveStart.Y, 3, 4, out TilePoint clippedStart);
+    GridPathfinder.TryFindStand(clippedGrid, liveGoal.X, liveGoal.Y, 3, 8, out TilePoint clippedGoal);
+    List<TilePoint> clippedRoute = GridPathfinder.FindPath(clippedGrid, clippedStart, clippedGoal, liveSettings);
+    Check("an eight tile sample clips the upper stair and reproduces the failed plan", clippedRoute.Count == 0);
+}
+
 {
     var totems = new List<TilePoint> { new(40, 20), new(10, 20), new(25, 5) };
     Check("the nearest totem in range is picked", LureRules.Nearest(totems, 12, 20, 60) == 1);

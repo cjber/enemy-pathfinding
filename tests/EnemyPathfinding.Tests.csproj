@@ -16,5 +16,6 @@
     <Compile Include="../EnemyPathfinding/Common/NavigatorState.cs" Link="NavigatorState.cs" />
     <Compile Include="../EnemyPathfinding/Common/PlanBudget.cs" Link="PlanBudget.cs" />
     <Compile Include="../EnemyPathfinding/Common/LureRules.cs" Link="LureRules.cs" />
+    <None Include="fixtures/live-three-storey-grid.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
