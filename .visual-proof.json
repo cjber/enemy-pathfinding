@@ -1,26 +1,26 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "8d6984166f7b8126b3360f857cc8ad963e25f0bab11d80547d479abdfc823773",
-  "source_commit": "7b2b4697154f3994a579446a8514a92e3955094b",
+  "input_digest": "c998b0de88cda26615c8b95deff2b7770d9609ace3156f9397e84c168921268d",
+  "source_commit": "522fde68472d38e13e34f49b1ec9d278e745a9ed",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-18T09:41:46Z"
+    "finished_at": "2026-12-21T12:31:38Z"
   },
   "review": {
-    "reviewer": "model:claude-sonnet-5-5",
-    "reviewed_at": "2026-12-18T09:41:58Z",
+    "reviewer": "model:gemini-4-neon",
+    "reviewed_at": "2026-12-21T12:33:03Z",
     "coverage": {
       "verdict": "pass",
-      "note": "Route overlay, the stuck-house problem, the Lure Totem pulling zombies, and the new items are all shown, no near-duplicates."
+      "note": "All 4 captures plus the redrawn 40x40 carved Lure Totem icon cover every feature in README: multi-storey routing with Surveyor's Lens, vanilla stuck comparison, Lure Totem pit trap, and crafting items."
     }
   },
   "images": [
     {
       "path": "docs/screenshots/house-stuck.png",
       "kind": "capture",
-      "sha256": "3ab432902f15882ac79ca4b36925139647a3b14445fd8c7897cb1d51c48c5bfc",
+      "sha256": "33539c3e2243a47dc95b3a71d6785e064ecad927cf003ab514bdced7f9ce80b4",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -29,14 +29,15 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass"
+        "LOOK-8": "pass",
+        "LOOK-9": "pass"
       },
-      "note": "Day, two-storey house with the mod off: two goblins are stuck downstairs below the player."
+      "note": "Two-storey wooden house in daylight with mod disabled: two goblin peons stuck under the upper floor beneath the player."
     },
     {
       "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "f88ef64ff854168715d18dc931ca165d11e9f5da97bf6232100d38737d0bec9d",
+      "sha256": "866fece027b3453f83b01a4b6b40f89cccb3e0f09aa881b0ef9e851d33559885",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -45,14 +46,15 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass"
+        "LOOK-8": "pass",
+        "LOOK-9": "pass"
       },
-      "note": "A placed Lure Totem by a workbench and anvil, with the Lure Totem and Surveyor's Lens in the hotbar."
+      "note": "Lure Totem placed beside workbench and anvil in daylight forest with Lure Totem and Surveyor's Lens visible in the hotbar."
     },
     {
       "path": "docs/screenshots/lead-tower-house.png",
       "kind": "capture",
-      "sha256": "e6a337ca8679ef5f9dcf440ed5e26a00f68968df63713635f548c315cf0b59e4",
+      "sha256": "e39f992c12ff41ae70a6a5717b92e5644d1b1b7e5cebba9dd4c86b13f10bb3e8",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -61,14 +63,15 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass"
+        "LOOK-8": "pass",
+        "LOOK-9": "pass"
       },
-      "note": "Night, three storeys: zombies route up the stairs with the Surveyor's Lens overlay drawn."
+      "note": "Three-storey torchlit wooden house at night with green Surveyor's Lens waypoint route from zombie on floor two up to the player on floor three."
     },
     {
       "path": "docs/screenshots/lure-totem-pit.png",
       "kind": "capture",
-      "sha256": "78de7b3029375b78926f60dbe5f4f7decd72253952cc3955022c3792e870c547",
+      "sha256": "8e8910dbd7a2cebedbc4e4a119dff662b39d154c40fd481ad42263edaa7082d5",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -77,18 +80,19 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass"
+        "LOOK-8": "pass",
+        "LOOK-9": "pass"
       },
-      "note": "Zombies drop into a stone pit and walk to the Lure Totem standing on the floor, in clear view."
+      "note": "Torchlit stone-brick spiked pit with a placed Lure Totem at the bottom and zombies routed down into the pit."
     },
     {
       "path": "media/icon-400.png",
       "kind": "icon",
-      "sha256": "4c4877361a8b6fb504cf089220a24b9b35adc5e992975e90f6021de79f9ec6ed",
+      "sha256": "5b799a2d031fc556ca25025c38c037a950f66ba6aeabadbf4d21315fa0ec8648",
       "checks": {
         "LOOK-10": "pass"
       },
-      "note": "The Lure Totem head drawn from the mod's own sprite, square, readable small."
+      "note": "Hand-placed 40x40 pixel-art carved Lure Totem with sweeping horns, glowing amber eyes, bone fangs and tribal markings on a plain twilight-indigo background; clean margins and sharp at 64 px."
     }
   ]
 }
