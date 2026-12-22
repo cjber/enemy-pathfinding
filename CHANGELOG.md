@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- An enemy released by a Lure Totem now turns straight back to you instead of walking away first.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added

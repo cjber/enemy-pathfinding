@@ -188,6 +188,9 @@ public sealed class EnemyPathfindingSystem : ModSystem
                 {
                     // Stand at the totem and face it; vanilla AI set a walk speed earlier this tick.
                     npc.velocity.X = 0f;
+                    // Vanilla fighter AI counts standing still in ai[3] as being stuck, and past 60
+                    // stops targeting the player, which would walk the released enemy away.
+                    npc.ai[3] = 0f;
                     int facing = PathSteering.DirectionTo(npc.Center.X, (totem.Value.X + 0.5f) * PathSteering.TileSize);
                     if (facing != 0)
                         npc.direction = npc.spriteDirection = facing;
