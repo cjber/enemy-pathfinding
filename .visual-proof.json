@@ -1,26 +1,26 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "c998b0de88cda26615c8b95deff2b7770d9609ace3156f9397e84c168921268d",
-  "source_commit": "522fde68472d38e13e34f49b1ec9d278e745a9ed",
+  "input_digest": "093e741310ac2afdb6e955c94e83ebf82ba05f22c5c9c6b99f421ab5b2e5ab3a",
+  "source_commit": "af05217c50a241882aea36b9c1f99022b4d8132e",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-21T12:31:38Z"
+    "finished_at": "2026-12-22T22:57:19Z"
   },
   "review": {
-    "reviewer": "model:gemini-4-neon",
-    "reviewed_at": "2026-12-21T12:33:03Z",
+    "reviewer": "model:claude-sonnet-5-6",
+    "reviewed_at": "2026-12-22T22:57:31Z",
     "coverage": {
       "verdict": "pass",
-      "note": "All 4 captures plus the redrawn 40x40 carved Lure Totem icon cover every feature in README: multi-storey routing with Surveyor's Lens, vanilla stuck comparison, Lure Totem pit trap, and crafting items."
+      "note": "Four captures cover what the README lists: routing through a house with the Surveyor's Lens, the stuck vanilla comparison, the Lure Totem pit and the placed totem with its items."
     }
   },
   "images": [
     {
       "path": "docs/screenshots/house-stuck.png",
       "kind": "capture",
-      "sha256": "33539c3e2243a47dc95b3a71d6785e064ecad927cf003ab514bdced7f9ce80b4",
+      "sha256": "96465eca426936f405c1c5338c6f6cd4cb5e85d6d697fa84b2b6c0747bd2460d",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -32,12 +32,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Two-storey wooden house in daylight with mod disabled: two goblin peons stuck under the upper floor beneath the player."
+      "note": "Without the mod, goblins stand stuck under the floor the player is on."
     },
     {
       "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "866fece027b3453f83b01a4b6b40f89cccb3e0f09aa881b0ef9e851d33559885",
+      "sha256": "c5606330655f971d2e44de21864ac8f6853edc4d608bca6e7b5d9f6a18934ca7",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -49,12 +49,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Lure Totem placed beside workbench and anvil in daylight forest with Lure Totem and Surveyor's Lens visible in the hotbar."
+      "note": "Player beside the placed Lure Totem between a workbench and an anvil."
     },
     {
       "path": "docs/screenshots/lead-tower-house.png",
       "kind": "capture",
-      "sha256": "e39f992c12ff41ae70a6a5717b92e5644d1b1b7e5cebba9dd4c86b13f10bb3e8",
+      "sha256": "046bca06d0bf79be937e757823bfac56d4c458d745454dc19f3455b774596587",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -66,12 +66,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Three-storey torchlit wooden house at night with green Surveyor's Lens waypoint route from zombie on floor two up to the player on floor three."
+      "note": "Three-storey house at night with the green route line from a zombie to the player."
     },
     {
       "path": "docs/screenshots/lure-totem-pit.png",
       "kind": "capture",
-      "sha256": "8e8910dbd7a2cebedbc4e4a119dff662b39d154c40fd481ad42263edaa7082d5",
+      "sha256": "18255ac7cffba5385a602c77fd02cb49bd76564133410a072ab453dcd1999c84",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -83,7 +83,7 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Torchlit stone-brick spiked pit with a placed Lure Totem at the bottom and zombies routed down into the pit."
+      "note": "Zombies in a stone pit beside the Lure Totem, one still above the edge."
     },
     {
       "path": "media/icon-400.png",
@@ -92,7 +92,7 @@
       "checks": {
         "LOOK-10": "pass"
       },
-      "note": "Hand-placed 40x40 pixel-art carved Lure Totem with sweeping horns, glowing amber eyes, bone fangs and tribal markings on a plain twilight-indigo background; clean margins and sharp at 64 px."
+      "note": "Carved totem head, readable at small size."
     }
   ]
 }

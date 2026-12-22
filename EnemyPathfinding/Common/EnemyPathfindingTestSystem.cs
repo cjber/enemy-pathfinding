@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using EnemyPathfinding.Content;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
@@ -221,6 +222,37 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         totems.Refresh(new[] { (arenaX + 4, baseY - 2) });
         check("a broken totem leaves the list", totems.Totems.Count == 0);
 
+        ClearArena(arenaX - 4, top, width + 8, 50);
+
+        // Lure release: standing at a totem must not read to vanilla AI as being stuck, or the enemy
+        // walks away from the player afterwards. Runs the zombie's full update with a stand-in player,
+        // below the sky layer so it falls with normal gravity.
+        int lureY = (int)(Main.worldSurface * 0.7);
+        ClearArena(arenaX - 4, lureY - 25, width + 8, 30);
+        for (int x = arenaX; x < arenaX + width; x++)
+            SetTile(x, lureY, stone);
+        int lureX = arenaX + 15;
+        PlaceTotem(lureX, lureY - 1);
+        totems.Refresh(new[] { (lureX, lureY - 2) });
+        bool wasDay = Main.dayTime;
+        Player player = Main.player[0];
+        bool wasActive = player.active;
+        Main.dayTime = false;
+        player.active = true;
+        player.position = new Vector2((arenaX + 40) * 16, lureY * 16 - player.height);
+        int lured = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("EnemyPathfindingTest"), (lureX - 3) * 16, lureY * 16, NPCID.Zombie);
+        NPC zombie = Main.npc[lured];
+        LureHold hold = zombie.GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot.Lure;
+        for (int tick = 0; tick < 900 && !hold.Ignoring; tick++)
+            zombie.UpdateNPC(lured);
+        bool released = hold.Ignoring;
+        for (int tick = 0; tick < 120; tick++)
+            zombie.UpdateNPC(lured);
+        check("an enemy released by a totem heads back to the player", released && zombie.Center.X > (lureX + 2) * 16);
+        zombie.active = false;
+        player.active = wasActive;
+        Main.dayTime = wasDay;
+        ClearArena(arenaX - 4, lureY - 25, width + 8, 30);
         ClearArena(arenaX - 4, top, width + 8, 50);
 
         // Slot reuse: a fresh spawn in a freed NPC slot must not inherit the dead enemy's route.

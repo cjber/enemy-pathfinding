@@ -135,6 +135,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
             slot.State.ClearPath(0);
             slot.Tracker.ResetProgress();
             slot.Lure.Release();
+            // Vanilla fighter AI counted the time stood at the totem in ai[3] as being stuck, and
+            // past 60 stops targeting the player, which would walk the enemy away from them.
+            if (!toTotem)
+                npc.ai[3] = 0f;
             slot.ActiveStuckTicks = 0;
             slot.ActiveTicks = 0;
         }
