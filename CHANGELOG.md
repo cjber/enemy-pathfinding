@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
+### Changed
+
+- Redrawn mod icon.
+
 ### Fixed
 
 - An enemy released by a Lure Totem now turns straight back to you instead of walking away first.
