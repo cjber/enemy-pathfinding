@@ -439,6 +439,7 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("a grounded body within reach of the step aims for its centre", !PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 6), 104f, bodyWidth, true, out _));
 
     Check("a wide body held off the centre by the ledge wall has landed", PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 17f, 112f, 34f));
+    Check("a wide body on a half block floor has landed", PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 17f, 120f, 34f));
     Check("a body still on the ledge has not landed", !PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 2f, 96f, bodyWidth));
 
     var up = new TilePoint(4, 4);

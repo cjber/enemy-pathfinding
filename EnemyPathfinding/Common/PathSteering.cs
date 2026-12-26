@@ -66,8 +66,11 @@ public static class PathSteering
     /// </summary>
     public static bool LandedLedgeDrop(TilePoint previous, TilePoint waypoint, float centerX, float feetY, float bodyWidth)
     {
+        // A half block floor sits half a tile below the waypoint's floor line.
+        float below = feetY - WaypointFeetY(waypoint);
         return IsLedgeDrop(previous, waypoint)
-            && MathF.Abs(WaypointFeetY(waypoint) - feetY) < 1f
+            && below > -1f
+            && below < TileSize * 0.5f + 1f
             && MathF.Abs(WaypointCenterX(waypoint) - centerX) < (bodyWidth + TileSize) * 0.5f;
     }
 
