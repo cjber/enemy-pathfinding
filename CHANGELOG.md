@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- Enemies following a route now step straight off ledges, stairs and pit rims, instead of stalling on the edge of a pit with a Lure Totem inside.
+
 ## [1.3.1] - 2026-12-23
 
 ### Changed

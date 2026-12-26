@@ -275,6 +275,9 @@ public sealed class EnemyPathfindingSystem : ModSystem
         }
 
         float waypointX = PathSteering.WaypointCenterX(waypoint);
+        bool offLedge = PathSteering.TryLedgeDropX(slot.State.PreviousWaypoint, waypoint, npc.Bottom.Y, npc.width, grounded, out float ledgeX);
+        if (offLedge)
+            waypointX = ledgeX;
         int direction = PathSteering.DirectionTo(npc.Center.X, waypointX);
         int rise = PathSteering.RiseTiles(npc.Bottom.Y, waypoint);
 
@@ -308,6 +311,10 @@ public sealed class EnemyPathfindingSystem : ModSystem
             npc.direction = direction;
             npc.spriteDirection = direction;
             npc.velocity.X = direction * moveSpeed;
+        }
+        else if (offLedge && !grounded)
+        {
+            npc.velocity.X = 0f;
         }
         else if (grounded && !jumpNow)
         {

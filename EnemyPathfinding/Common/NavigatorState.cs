@@ -24,6 +24,8 @@ public sealed class NavigatorState
 
     public TilePoint CurrentWaypoint => path[WaypointIndex];
 
+    public TilePoint PreviousWaypoint => path[WaypointIndex - 1];
+
     public void Reset()
     {
         path.Clear();
