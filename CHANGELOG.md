@@ -6,7 +6,7 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ### Fixed
 
-- Enemies following a route now step straight off ledges, stairs and pit rims, instead of stalling on the edge of a pit with a Lure Totem inside.
+- Enemies following a route no longer stall on the edge of a pit, ledge or staircase they can fit down, such as a pit with a Lure Totem inside.
 
 ## [1.3.1] - 2026-12-23
 

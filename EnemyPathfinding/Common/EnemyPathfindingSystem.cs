@@ -260,7 +260,9 @@ public sealed class EnemyPathfindingSystem : ModSystem
         }
 
         TilePoint waypoint = slot.State.CurrentWaypoint;
-        if (grounded && PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint))
+        // Not gated on velocity: vanilla can start a hop on the very tick the enemy lands.
+        bool landed = PathSteering.LandedLedgeDrop(slot.State.PreviousWaypoint, waypoint, npc.Center.X, npc.Bottom.Y, npc.width);
+        if (landed || (grounded && PathSteering.ReachedWaypoint(npc.Center.X, npc.Bottom.Y, waypoint)))
         {
             bool stillActive = slot.State.Advance();
             slot.ActiveStuckTicks = 0;

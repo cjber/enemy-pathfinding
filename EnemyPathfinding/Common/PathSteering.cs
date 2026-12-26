@@ -48,8 +48,7 @@ public static class PathSteering
     /// </summary>
     public static bool TryLedgeDropX(TilePoint previous, TilePoint waypoint, float feetY, float bodyWidth, bool grounded, out float targetX)
     {
-        if (Math.Abs(waypoint.X - previous.X) != 1
-            || previous.Y >= waypoint.Y
+        if (!IsLedgeDrop(previous, waypoint)
             || WaypointFeetY(waypoint) - feetY <= (grounded ? WaypointRadiusY : 0f))
         {
             targetX = 0f;
@@ -59,6 +58,22 @@ public static class PathSteering
         float edge = WaypointCenterX(waypoint) - away * TileSize * 0.5f;
         targetX = edge + away * (bodyWidth * 0.5f + HorizontalDeadzone + LedgeClearance);
         return true;
+    }
+
+    /// <summary>
+    /// True once a body stands on the floor below a ledge, over any part of the waypoint's column. The
+    /// ledge wall can hold a wide body's centre outside WaypointRadiusX for good.
+    /// </summary>
+    public static bool LandedLedgeDrop(TilePoint previous, TilePoint waypoint, float centerX, float feetY, float bodyWidth)
+    {
+        return IsLedgeDrop(previous, waypoint)
+            && MathF.Abs(WaypointFeetY(waypoint) - feetY) < 1f
+            && MathF.Abs(WaypointCenterX(waypoint) - centerX) < (bodyWidth + TileSize) * 0.5f;
+    }
+
+    private static bool IsLedgeDrop(TilePoint previous, TilePoint waypoint)
+    {
+        return Math.Abs(waypoint.X - previous.X) == 1 && previous.Y < waypoint.Y;
     }
 
     public static bool ShouldJump(bool grounded, bool blocked, float centerX, float feetY, TilePoint waypoint, float gravity)

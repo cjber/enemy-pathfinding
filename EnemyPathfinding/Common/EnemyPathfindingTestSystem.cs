@@ -233,6 +233,7 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
         bool wasDay = Main.dayTime;
         Player player = Main.player[0];
         bool wasActive = player.active;
+        Vector2 wasAt = player.position;
         EnemyPathfindingConfig config = ModContent.GetInstance<EnemyPathfindingConfig>();
         int maxPlans = config.MaxPlansPerTick;
         Main.dayTime = false;
@@ -284,8 +285,10 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
 
         config.MaxPlansPerTick = maxPlans;
         player.active = wasActive;
+        player.position = wasAt;
         Main.dayTime = wasDay;
         ClearArena(arenaX - 4, lureY - 25, width + 8, 30);
+        totems.Refresh(new[] { (pitX, lureY + 2) });
         ClearArena(arenaX - 4, top, width + 8, 50);
 
         // Slot reuse: a fresh spawn in a freed NPC slot must not inherit the dead enemy's route.
