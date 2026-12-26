@@ -224,22 +224,27 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
 
         ClearArena(arenaX - 4, top, width + 8, 50);
 
-        // Lure release: standing at a totem must not read to vanilla AI as being stuck, or the enemy
-        // walks away from the player afterwards. Runs the zombie's full update with a stand-in player,
-        // below the sky layer so it falls with normal gravity.
+        // Totem checks run the zombie's full update with a stand-in player, below the sky layer so it
+        // falls with normal gravity. The game tick stands still here, so the plan cap must not run out.
         int lureY = (int)(Main.worldSurface * 0.7);
         ClearArena(arenaX - 4, lureY - 25, width + 8, 30);
         for (int x = arenaX; x < arenaX + width; x++)
             SetTile(x, lureY, stone);
-        int lureX = arenaX + 15;
-        PlaceTotem(lureX, lureY - 1);
-        totems.Refresh(new[] { (lureX, lureY - 2) });
         bool wasDay = Main.dayTime;
         Player player = Main.player[0];
         bool wasActive = player.active;
+        EnemyPathfindingConfig config = ModContent.GetInstance<EnemyPathfindingConfig>();
+        int maxPlans = config.MaxPlansPerTick;
         Main.dayTime = false;
         player.active = true;
         player.position = new Vector2((arenaX + 40) * 16, lureY * 16 - player.height);
+        config.MaxPlansPerTick = int.MaxValue;
+
+        // Lure release: standing at a totem must not read to vanilla AI as being stuck, or the enemy
+        // walks away from the player afterwards.
+        int lureX = arenaX + 15;
+        PlaceTotem(lureX, lureY - 1);
+        totems.Refresh(new[] { (lureX, lureY - 2) });
         int lured = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("EnemyPathfindingTest"), (lureX - 3) * 16, lureY * 16, NPCID.Zombie);
         NPC zombie = Main.npc[lured];
         LureHold hold = zombie.GetGlobalNPC<EnemyPathfindingGlobalNPC>().Slot.Lure;
@@ -250,6 +255,34 @@ public sealed class EnemyPathfindingTestSystem : ModSystem
             zombie.UpdateNPC(lured);
         check("an enemy released by a totem heads back to the player", released && zombie.Center.X > (lureX + 2) * 16);
         zombie.active = false;
+
+        // Pit: an enemy wider than a tile must clear the rim on either side to drop in to the totem.
+        ClearArena(arenaX - 4, lureY - 25, width + 8, 25);
+        int pitX = arenaX + 15;
+        for (int x = arenaX; x < arenaX + width; x++)
+        {
+            for (int y = lureY; y <= lureY + 4; y++)
+            {
+                if (y < lureY + 4 && x >= pitX - 4 && x < pitX + 4)
+                    Main.tile[x, y].ClearEverything();
+                else
+                    SetTile(x, y, stone);
+            }
+        }
+        PlaceTotem(pitX, lureY + 3);
+        totems.Refresh(new[] { (pitX, lureY + 2) });
+        foreach (int start in new[] { -9, 9 })
+        {
+            int diver = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("EnemyPathfindingTest"), (pitX + start) * 16, lureY * 16, NPCID.Zombie);
+            NPC npc = Main.npc[diver];
+            float pitFloor = (lureY + 4) * 16;
+            for (int tick = 0; tick < 300 && npc.Bottom.Y < pitFloor; tick++)
+                npc.UpdateNPC(diver);
+            check($"an enemy drops into a pit from the {(start < 0 ? "left" : "right")} to reach a totem", npc.Bottom.Y >= pitFloor);
+            npc.active = false;
+        }
+
+        config.MaxPlansPerTick = maxPlans;
         player.active = wasActive;
         Main.dayTime = wasDay;
         ClearArena(arenaX - 4, lureY - 25, width + 8, 30);
