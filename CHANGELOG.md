@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- Enemies following a route no longer stall at the top of stairs, ledges and wide pits, such as a pit with a Lure Totem inside.
+
 ## [1.3.1] - 2026-12-23
 
 ### Changed

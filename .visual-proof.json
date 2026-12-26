@@ -1,26 +1,26 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "093e741310ac2afdb6e955c94e83ebf82ba05f22c5c9c6b99f421ab5b2e5ab3a",
-  "source_commit": "af05217c50a241882aea36b9c1f99022b4d8132e",
+  "input_digest": "701fce301ec2d08315fb0e45b0fd5df5b7cc6348a440e035307197a74dfa98d3",
+  "source_commit": "499474e916b508e836334254f50879ac951736d1",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-22T22:57:19Z"
+    "finished_at": "2026-12-26T20:08:52Z"
   },
   "review": {
-    "reviewer": "model:claude-sonnet-5-6",
-    "reviewed_at": "2026-12-22T22:57:31Z",
+    "reviewer": "model:claude-opus-5-6",
+    "reviewed_at": "2026-12-26T20:38:01Z",
     "coverage": {
       "verdict": "pass",
-      "note": "Four captures cover what the README lists: routing through a house with the Surveyor's Lens, the stuck vanilla comparison, the Lure Totem pit and the placed totem with its items."
+      "note": "Routing with the Surveyor's Lens, the mod-off comparison, the Lure Totem holding zombies in a pit, and both items with their crafting stations: every README feature, no near-duplicates."
     }
   },
   "images": [
     {
       "path": "docs/screenshots/house-stuck.png",
       "kind": "capture",
-      "sha256": "96465eca426936f405c1c5338c6f6cd4cb5e85d6d697fa84b2b6c0747bd2460d",
+      "sha256": "0ef794a850f1d3648481eca319de349b073f074236a5225bc9b32e6d7a837fd7",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -32,12 +32,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Without the mod, goblins stand stuck under the floor the player is on."
+      "note": "Mod off: two goblin peons, partly overlapping, stand on the ground floor directly under the player."
     },
     {
       "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "c5606330655f971d2e44de21864ac8f6853edc4d608bca6e7b5d9f6a18934ca7",
+      "sha256": "918c21436ca3e76b21eaba4d4e4d81630173c2f49d2c7cd2079f627af5fa3106",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -49,12 +49,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Player beside the placed Lure Totem between a workbench and an anvil."
+      "note": "Placed Lure Totem between a workbench and an anvil beside the player; totem, lens, wood and torches in the hotbar. Cursor sits in the empty top-left corner. An earlier take with an unreadable buff timer was rejected."
     },
     {
       "path": "docs/screenshots/lead-tower-house.png",
       "kind": "capture",
-      "sha256": "046bca06d0bf79be937e757823bfac56d4c458d745454dc19f3455b774596587",
+      "sha256": "c931c5733385bc58a360e0d19ad5439dd8859f9058fc470fc641364f7832b98f",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -66,12 +66,12 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Three-storey house at night with the green route line from a zombie to the player."
+      "note": "Night house, all three storeys in frame: green route from the zombie on the second floor to the player on the top floor, two more zombies below. Chosen over a closer framing from the same build that cut off the roof and the right of the house."
     },
     {
       "path": "docs/screenshots/lure-totem-pit.png",
       "kind": "capture",
-      "sha256": "18255ac7cffba5385a602c77fd02cb49bd76564133410a072ab453dcd1999c84",
+      "sha256": "817002153e95de1d77d603d15a52686a79b12cfaa4965778b5d904a039d1fee0",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -83,7 +83,7 @@
         "LOOK-8": "pass",
         "LOOK-9": "pass"
       },
-      "note": "Zombies in a stone pit beside the Lure Totem, one still above the edge."
+      "note": "One zombie held on the pit floor on each side of the Lure Totem, a third dropping in, spikes at both edges. An earlier take was rejected because the zombies were still falling. The earth at the lower sides is unlit; the pit itself reads clearly."
     },
     {
       "path": "media/icon-400.png",
@@ -92,7 +92,7 @@
       "checks": {
         "LOOK-10": "pass"
       },
-      "note": "Carved totem head, readable at small size."
+      "note": "Unchanged hand-placed carved totem head on a plain blue background, clear margins and strong silhouette."
     }
   ]
 }

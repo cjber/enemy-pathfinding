@@ -426,6 +426,22 @@ bool PathIsValid(PathGrid grid, List<TilePoint> path, int bodyHeight)
     Check("waypoint vertically too far", !PathSteering.ReachedWaypoint(56f, 109f, new TilePoint(3, 5)));
     Check("waypoint vertical tolerance", PathSteering.ReachedWaypoint(56f, 84f, new TilePoint(3, 5)));
 
+    const float bodyWidth = 18f;
+    float edge = 5f * PathSteering.TileSize;
+    bool rightDrop = PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 6), 96f, bodyWidth, true, out float rightDropX);
+    Check("right ledge drop clears the rim across the deadzone", rightDrop && rightDropX - PathSteering.HorizontalDeadzone - bodyWidth * 0.5f > edge);
+    bool leftDrop = PathSteering.TryLedgeDropX(new TilePoint(5, 5), new TilePoint(4, 6), 96f, bodyWidth, true, out float leftDropX);
+    Check("left ledge drop clears the rim across the deadzone", leftDrop && leftDropX + PathSteering.HorizontalDeadzone + bodyWidth * 0.5f < edge);
+    Check("level ground is not a ledge drop", !PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 5), 96f, bodyWidth, true, out _));
+    Check("a higher waypoint is not a ledge drop", !PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 4), 96f, bodyWidth, true, out _));
+    Check("a gap jump is not a ledge drop", !PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(6, 6), 96f, bodyWidth, true, out _));
+    Check("a falling body clears the ledge until it lands", PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 6), 105f, bodyWidth, false, out _));
+    Check("a grounded body within reach of the step aims for its centre", !PathSteering.TryLedgeDropX(new TilePoint(4, 5), new TilePoint(5, 6), 104f, bodyWidth, true, out _));
+
+    Check("a wide body held off the centre by the ledge wall has landed", PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 17f, 112f, 34f));
+    Check("a wide body on a half block floor has landed", PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 17f, 120f, 34f));
+    Check("a body still on the ledge has not landed", !PathSteering.LandedLedgeDrop(new TilePoint(4, 5), new TilePoint(5, 6), edge + 2f, 96f, bodyWidth));
+
     var up = new TilePoint(4, 4);
     Check("does not jump in the air", !PathSteering.ShouldJump(false, false, 56f, 96f, up, 0.4f));
     Check("jumps when waypoint is above", PathSteering.ShouldJump(true, false, 56f, 96f, up, 0.4f));
