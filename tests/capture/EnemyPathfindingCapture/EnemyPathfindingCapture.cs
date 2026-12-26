@@ -203,6 +203,8 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Player player = Main.LocalPlayer;
         for (int i = 0; i < player.inventory.Length; i++) player.inventory[i].SetDefaults(ItemID.None);
         for (int i = 0; i < player.armor.Length; i++) player.armor[i].SetDefaults(ItemID.None);
+        // A buff left from the shot before would show its timer under the hotbar.
+        for (int i = player.CountBuffs() - 1; i >= 0; i--) player.DelBuff(i);
         player.selectedItem = 0;
         player.inventory[0].SetDefaults(ItemID.SilverBroadsword);
         player.direction = -1;
@@ -224,8 +226,9 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         {
             BuildPit();
             Frame(player, 3.2f, PitTotemX + 1, -40, 0, 0.36f);
-            SpawnHostile(26, NPCID.Zombie);
-            SpawnHostile(31, NPCID.FemaleZombie);
+            // One from each side, so they stop on opposite sides of the totem instead of on top of each other.
+            SpawnHostile(0, NPCID.Zombie);
+            SpawnHostile(26, NPCID.FemaleZombie);
             SpawnHostile(36, NPCID.BaldZombie);
         }
         else if (index == CraftShot)
@@ -619,28 +622,21 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         Mod.Logger.Info($"{Prefix} workshop bench={bench} anvil={anvil}");
     }
 
-    /// <summary>The pit moment: at least two zombies have dropped into the pit and walk toward the totem, which is still in clear view.</summary>
+    /// <summary>The pit moment: the totem holds a zombie standing on the pit floor on each side of it, and neither hides it.</summary>
     bool PitReady()
     {
-        int walking = 0;
-        int inside = 0;
+        bool left = false;
+        bool right = false;
         foreach (int index in hostiles)
         {
             NPC npc = Main.npc[index];
-            if (!npc.active)
+            if (!npc.active || HeldTicks(npc) <= 0 || npc.velocity.Y != 0f || npc.Bottom.Y <= (groundY + PitDepth - 1) * 16f)
                 continue;
-            float tileX = npc.Center.X / 16f - baseX;
-            bool inPit = npc.Bottom.Y > (groundY + PitDepth - 2) * 16f && tileX > PitTotemX + 2f && tileX < PitRight + 1f;
-            if (HeldTicks(npc) > 0 || Routed(npc))
-                anyRouted = true;
-            if (inPit && InFrame(npc.Center, 10f))
-            {
-                inside++;
-                if (npc.velocity.X < -0.3f)
-                    walking++;
-            }
+            float fromTotem = npc.Center.X / 16f - (baseX + PitTotemX + 0.5f);
+            left |= fromTotem < -1.2f;
+            right |= fromTotem > 1.2f;
         }
-        return walking >= 1 && inside >= 2;
+        return left && right;
     }
 
     int HeldTicks(NPC npc)
