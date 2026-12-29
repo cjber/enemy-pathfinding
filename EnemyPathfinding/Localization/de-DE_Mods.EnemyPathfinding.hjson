@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Wegfindung für Gegner",
+			"Enabled": {
+				"Label": "Wegfindung für Gegner aktivieren",
+				"Tooltip": "Führt feststeckende Bodengegner um Hindernisse zum Spieler."
+			},
+			"SearchRangeTiles": {
+				"Label": "Suchradius (Blöcke)",
+				"Tooltip": "Bis zu dieser Entfernung vom Spieler planen Gegner einen Weg."
+			},
+			"MaxJumpTiles": {
+				"Label": "Maximale Sprunghöhe (Blöcke)",
+				"Tooltip": "Höchste Stufe, die ein Gegner beim Planen als erreichbar ansieht."
+			},
+			"MaxFallTiles": {
+				"Label": "Maximale Fallhöhe (Blöcke)",
+				"Tooltip": "Größte Fallhöhe, die ein Gegner bei der Wegplanung zulässt."
+			},
+			"StuckTicks": {
+				"Label": "Wartezeit bei Blockade (Ticks)",
+				"Tooltip": "So lange muss ein Gegner feststecken, bevor er einen Weg plant. 60 Ticks sind eine Sekunde."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Routen pro Tick",
+				"Tooltip": "So viele Routen dürfen alle Gegner zusammen pro Tick beginnen. Die übrigen versuchen es im nächsten Tick erneut."
+			},
+			"AvoidLiquids": {
+				"Label": "Flüssigkeiten meiden",
+				"Tooltip": "Führt Gegner um Wasser, Lava, Honig und Schimmer herum."
+			},
+			"ExcludedNpcs": {
+				"Label": "Ausgeschlossene Gegner",
+				"Tooltip": "Gegnertypen, die nie von der Wegfindung gesteuert werden, etwa Gegner aus anderen Mods."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Locktotem",
+			"Tooltip": "Bodengegner in Reichweite laufen hierher statt zu dir\nNach ein paar Sekunden jagen sie dich wieder\nGegner im Umkreis von 10 Blöcken um dich ignorieren es"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Vermesserlinse",
+			"Tooltip": "Zeigt die Route jedes Gegners\nWirkt im Inventar oder in einem Zubehörplatz"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Locktotem"
+}

@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Ricerca percorsi dei nemici",
+			"Enabled": {
+				"Label": "Attiva ricerca percorsi dei nemici",
+				"Tooltip": "Guida i nemici terrestri bloccati verso il giocatore aggirando gli ostacoli."
+			},
+			"SearchRangeTiles": {
+				"Label": "Raggio di ricerca (blocchi)",
+				"Tooltip": "Distanza massima dal giocatore a cui un nemico può pianificare un percorso."
+			},
+			"MaxJumpTiles": {
+				"Label": "Salto massimo (blocchi)",
+				"Tooltip": "Altezza massima di una sporgenza su cui il nemico può pianificare di saltare."
+			},
+			"MaxFallTiles": {
+				"Label": "Caduta massima (blocchi)",
+				"Tooltip": "Altezza massima da cui il nemico può pianificare di lasciarsi cadere."
+			},
+			"StuckTicks": {
+				"Label": "Attesa in caso di blocco (tick)",
+				"Tooltip": "Quanto deve restare bloccato il nemico prima di cercare un percorso. 60 tick equivalgono a un secondo."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Percorsi per tick",
+				"Tooltip": "Numero massimo di percorsi che tutti i nemici possono iniziare a calcolare per tick. Gli altri riprovano al tick successivo."
+			},
+			"AvoidLiquids": {
+				"Label": "Evita liquidi",
+				"Tooltip": "Fa aggirare ai nemici le pozze d’acqua, lava, miele e luccichio."
+			},
+			"ExcludedNpcs": {
+				"Label": "Nemici esclusi",
+				"Tooltip": "Tipi di nemici esclusi dalla ricerca percorsi, come quelli di altre mod."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Totem esca",
+			"Tooltip": "I nemici terrestri che possono raggiungerlo vengono qui invece che da te\nDopo qualche secondo riprendono la caccia\nI nemici entro 10 blocchi da te lo ignorano"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Lente del geometra",
+			"Tooltip": "Mostra il percorso di ogni nemico\nFunziona nell’inventario o in uno slot per accessori"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Totem esca"
+}

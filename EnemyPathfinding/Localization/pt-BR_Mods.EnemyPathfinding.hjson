@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Rotas dos inimigos",
+			"Enabled": {
+				"Label": "Ativar rotas dos inimigos",
+				"Tooltip": "Guia inimigos terrestres presos até o jogador, contornando obstáculos."
+			},
+			"SearchRangeTiles": {
+				"Label": "Raio de busca (blocos)",
+				"Tooltip": "Distância máxima do jogador para um inimigo traçar uma rota."
+			},
+			"MaxJumpTiles": {
+				"Label": "Salto máximo (blocos)",
+				"Tooltip": "Altura máxima de um degrau que o inimigo pode planejar subir com um salto."
+			},
+			"MaxFallTiles": {
+				"Label": "Queda máxima (blocos)",
+				"Tooltip": "Altura máxima de onde o inimigo pode planejar cair."
+			},
+			"StuckTicks": {
+				"Label": "Espera ao ficar preso (ticks)",
+				"Tooltip": "Tempo que o inimigo deve ficar preso antes de traçar uma rota. 60 ticks equivalem a um segundo."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Rotas por tick",
+				"Tooltip": "Limite total de rotas que os inimigos podem começar a calcular por tick. Os demais tentam no próximo tick."
+			},
+			"AvoidLiquids": {
+				"Label": "Evitar líquidos",
+				"Tooltip": "Faz os inimigos contornarem poças de água, lava, mel e Brilhante."
+			},
+			"ExcludedNpcs": {
+				"Label": "Inimigos excluídos",
+				"Tooltip": "Tipos de inimigos que nunca serão guiados pelas rotas, como os de outros mods."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Totem de Atração",
+			"Tooltip": "Inimigos terrestres que conseguem chegar aqui vêm para cá em vez de ir até você\nEsperam alguns segundos e voltam à caça\nInimigos a até 10 blocos de você ignoram o totem"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Lente do Agrimensor",
+			"Tooltip": "Mostra a rota de cada inimigo\nFunciona no inventário ou em um espaço de acessório"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Totem de Atração"
+}

@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "敌怪寻路",
+			"Enabled": {
+				"Label": "启用敌怪寻路",
+				"Tooltip": "引导受阻的地面敌怪绕过障碍物接近玩家。"
+			},
+			"SearchRangeTiles": {
+				"Label": "搜索范围（格）",
+				"Tooltip": "敌怪可规划路线时与玩家之间的最大距离，单位为格。"
+			},
+			"MaxJumpTiles": {
+				"Label": "最大跳跃高度（格）",
+				"Tooltip": "规划路线时敌怪可跳上的最高台阶，单位为格。"
+			},
+			"MaxFallTiles": {
+				"Label": "最大落差（格）",
+				"Tooltip": "规划路线时允许敌怪落下的最大高度，单位为格。"
+			},
+			"StuckTicks": {
+				"Label": "受阻等待时间（刻）",
+				"Tooltip": "敌怪受阻多久后开始规划路线。60刻为1秒。"
+			},
+			"MaxPlansPerTick": {
+				"Label": "每刻规划路线数",
+				"Tooltip": "每个游戏刻所有敌怪可开始规划的路线总数上限。超出上限的敌怪会在下一刻重试。"
+			},
+			"AvoidLiquids": {
+				"Label": "避开液体",
+				"Tooltip": "引导敌怪绕过水、熔岩、蜂蜜和微光。"
+			},
+			"ExcludedNpcs": {
+				"Label": "排除的敌怪",
+				"Tooltip": "寻路功能永远不会引导的敌怪类型，例如其他模组中的敌怪。"
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "诱敌图腾",
+			"Tooltip": "能到达此处的地面敌怪会改为走向图腾\n等待几秒后继续追击\n距你10格内的敌怪会忽略图腾"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "测量员透镜",
+			"Tooltip": "显示每个敌怪的行进路线\n放在物品栏或配饰栏中均可生效"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "诱敌图腾"
+}

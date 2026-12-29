@@ -1,1 +1,3 @@
 Hostile ground enemies (zombies, skeletons and similar) find routes around walls, cliffs and pits to reach you. Craft a Lure Totem to lead them into a trap, and a Surveyor's Lens to see the route each enemy is taking.
+
+The mod is available in English, French, German, Italian, Polish, Brazilian Portuguese, Russian, Simplified Chinese and Spanish. All languages except English are machine translated. Corrections are welcome.

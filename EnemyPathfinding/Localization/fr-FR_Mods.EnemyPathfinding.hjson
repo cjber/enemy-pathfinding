@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Déplacement des ennemis",
+			"Enabled": {
+				"Label": "Activer la recherche de chemin",
+				"Tooltip": "Guide les ennemis terrestres bloqués vers le joueur en contournant les obstacles."
+			},
+			"SearchRangeTiles": {
+				"Label": "Rayon de recherche (blocs)",
+				"Tooltip": "Distance maximale du joueur à laquelle un ennemi peut calculer un chemin."
+			},
+			"MaxJumpTiles": {
+				"Label": "Saut maximal (blocs)",
+				"Tooltip": "Hauteur maximale d’un rebord sur lequel un ennemi prévoit de sauter."
+			},
+			"MaxFallTiles": {
+				"Label": "Chute maximale (blocs)",
+				"Tooltip": "Hauteur maximale d’où un ennemi prévoit de se laisser tomber."
+			},
+			"StuckTicks": {
+				"Label": "Délai de blocage (ticks)",
+				"Tooltip": "Durée de blocage avant que l’ennemi cherche un chemin. 60 ticks valent une seconde."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Chemins par tick",
+				"Tooltip": "Nombre maximal de chemins que les ennemis peuvent commencer à calculer par tick au total. Les autres réessaient au tick suivant."
+			},
+			"AvoidLiquids": {
+				"Label": "Éviter les liquides",
+				"Tooltip": "Fait contourner aux ennemis les étendues d’eau, de lave, de miel et de scintillance."
+			},
+			"ExcludedNpcs": {
+				"Label": "Ennemis exclus",
+				"Tooltip": "Types d’ennemis que la recherche de chemin ne guidera jamais, par exemple ceux d’autres mods."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Totem leurre",
+			"Tooltip": "Les ennemis terrestres qui peuvent l’atteindre viennent ici plutôt que vers vous\nAprès quelques secondes, ils reprennent la chasse\nLes ennemis à 10 blocs ou moins de vous l’ignorent"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Lentille d’arpenteur",
+			"Tooltip": "Affiche le chemin de chaque ennemi\nFonctionne dans l’inventaire ou dans un emplacement d’accessoire"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Totem leurre"
+}

@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Machine translations for French, German, Italian, Polish, Brazilian Portuguese, Russian, Simplified Chinese and Spanish.
+
 ### Fixed
 
 - Enemies following a route no longer stall at the top of stairs, ledges and wide pits, such as a pit with a Lure Totem inside.
