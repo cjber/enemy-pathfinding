@@ -36,6 +36,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         "lead-tower-house.png",
         "lure-totem-pit.png",
         "items.png",
+        "config.png",
     };
 
     // The lead is a night scene in a three-storey house; the pit shows a Lure Totem at the bottom of a trap.
@@ -43,6 +44,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     const int LeadShot = 1;
     const int PitShot = 2;
     const int CraftShot = 3;
+    const int ConfigShot = 4;
     const int PitLeft = 8;
     const int PitRight = 18;
     const int PitDepth = 8;
@@ -68,6 +70,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     bool anyRouted;
     int timer;
     bool waitingForSave;
+    int configFrames;
     int stuckTicks;
     int baseX;
     int groundY;
@@ -180,6 +183,11 @@ public class EnemyPathfindingCaptureSystem : ModSystem
         };
         if (ready)
         {
+            if (shotIndex == ConfigShot)
+            {
+                configFrames = 0;
+                ((Terraria.ModLoader.Config.ModConfig)serverConfig).Open(null, null, true, false);
+            }
             waitingForSave = true;
         }
         else if (timer > ShotTimeout || (night && timer > 1500 && !anyRouted))
@@ -231,7 +239,7 @@ public class EnemyPathfindingCaptureSystem : ModSystem
             SpawnHostile(26, NPCID.FemaleZombie);
             SpawnHostile(36, NPCID.BaldZombie);
         }
-        else if (index == CraftShot)
+        else if (index == CraftShot || index == ConfigShot)
         {
             BuildWorkshop();
             Stock(player, 0, ItemOf("LureTotem"), 5);
@@ -741,6 +749,9 @@ public class EnemyPathfindingCaptureSystem : ModSystem
     void OnPostDraw(GameTime gameTime)
     {
         if (!waitingForSave || done)
+            return;
+        // The settings menu pauses world updates. Let it render before reading the backbuffer.
+        if (shotIndex == ConfigShot && ++configFrames < 45)
             return;
         string name = ShotFiles[shotIndex];
         try
