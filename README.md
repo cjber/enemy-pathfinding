@@ -30,13 +30,13 @@ Bosses, flying enemies, critters, town NPCs, enemies in liquid, confused or immo
 
 ![Goblin peons standing under the upper floor of the house with the mod turned off](docs/screenshots/house-stuck.png)
 
-A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs.
+A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of climbing the platforms.
 
 ## Lure Totem
 
 Craft it at a workbench from 10 wood and 3 torches and place it on the ground. Hostile ground enemies within the search range that can reach it walk to the totem instead of you, stand there for six seconds, then go back to hunting and ignore totems for 15 seconds. An enemy within 10 tiles of you still comes for you. Build a pit, a long corridor or a ledge over lava with a totem at the end and the enemies take the route you laid out.
 
-![Zombies standing around a glowing Lure Totem at the bottom of a stone-brick pit with spikes at its edges, torches on the walls](docs/screenshots/lure-totem-pit.png)
+![Zombies standing around a Lure Totem at the bottom of a stone-brick pit with spikes at its edges, torches on the walls](docs/screenshots/lure-totem-pit.png)
 
 Two zombies stand at the totem at the bottom of a spiked pit, drawn there from the surface while the player is elsewhere.
 
@@ -50,6 +50,8 @@ The Lure Totem is crafted at a workbench and the Surveyor's Lens at an anvil.
 
 ## Settings
 
+![Enemy Pathfinding server settings](docs/screenshots/config.png)
+
 Open **Settings > Mod Configuration > Enemy Pathfinding**. All settings are server settings and sync to clients when they join.
 
 | Setting | Default | Range | Description |
@@ -62,6 +64,10 @@ Open **Settings > Mod Configuration > Enemy Pathfinding**. All settings are serv
 | Route plans per tick | 2 | 1 to 16 | Most routes that may start in one game tick. |
 | Avoid liquids | On | On/Off | Routes enemies around pools of water, lava, honey and shimmer. |
 | Excluded enemies | Empty | Enemy list | Enemy types that are never steered. |
+
+## Languages
+
+The mod is available in English, French, German, Italian, Polish, Brazilian Portuguese, Russian, Simplified Chinese and Spanish. All languages except English are machine translated. Corrections are welcome.
 
 ## Compatibility
 

@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Búsqueda de rutas enemigas",
+			"Enabled": {
+				"Label": "Activar rutas enemigas",
+				"Tooltip": "Guía a los enemigos terrestres atascados hasta el jugador sorteando obstáculos."
+			},
+			"SearchRangeTiles": {
+				"Label": "Radio de búsqueda (bloques)",
+				"Tooltip": "Distancia máxima al jugador desde la que el enemigo puede trazar una ruta."
+			},
+			"MaxJumpTiles": {
+				"Label": "Salto máximo (bloques)",
+				"Tooltip": "Altura máxima de una cornisa a la que el enemigo planea saltar."
+			},
+			"MaxFallTiles": {
+				"Label": "Caída máxima (bloques)",
+				"Tooltip": "Altura máxima desde la que el enemigo planea dejarse caer."
+			},
+			"StuckTicks": {
+				"Label": "Espera por atasco (ticks)",
+				"Tooltip": "Tiempo que debe pasar un enemigo atascado antes de buscar una ruta. 60 ticks equivalen a un segundo."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Rutas por tick",
+				"Tooltip": "Máximo de rutas que pueden empezar a calcular todos los enemigos por tick. Los demás lo intentan en el siguiente."
+			},
+			"AvoidLiquids": {
+				"Label": "Evitar líquidos",
+				"Tooltip": "Hace que los enemigos rodeen el agua, la lava, la miel y el fulgor."
+			},
+			"ExcludedNpcs": {
+				"Label": "Enemigos excluidos",
+				"Tooltip": "Tipos de enemigos a los que nunca se asignan rutas, como los de otros mods."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Tótem señuelo",
+			"Tooltip": "Los enemigos terrestres que puedan llegar vendrán aquí en vez de ir a por ti\nEsperan unos segundos y reanudan la caza\nLos que estén a 10 bloques de ti o menos lo ignoran"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Lente de topógrafo",
+			"Tooltip": "Muestra la ruta de cada enemigo\nFunciona en el inventario o en una ranura de accesorio"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Tótem señuelo"
+}

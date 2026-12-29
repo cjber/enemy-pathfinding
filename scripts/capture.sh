@@ -237,7 +237,7 @@ cp tests/capture/capture-config.json "$save/config.json"
 export CAPTURE_SAVE="$save" CAPTURE_TML="$run_tml" CAPTURE_WORLD="EnemyPathfindingCapture"
 export ENEMY_PATHFINDING_CAPTURE=1 ENEMY_PATHFINDING_CAPTURE_DIR="$out"
 clientlog=$run_tml/tModLoader-Logs/client.log
-setsid xvfb-run -n $((300 + RANDOM % 600)) -a -s "-screen 0 1600x900x24 -nolisten tcp" bash -c '
+setsid xvfb-run -n $((400 + RANDOM % 400)) -a -s "-screen 0 1600x900x24 -nolisten tcp" bash -c '
   export HOME="$CAPTURE_SAVE/home"
   export XDG_DATA_HOME="$CAPTURE_SAVE/home/.local/share"
   export XDG_CONFIG_HOME="$CAPTURE_SAVE/home/.config"
@@ -304,7 +304,7 @@ from PIL import Image, ImageStat
 
 out = Path(sys.argv[1])
 dest = Path("docs/screenshots")
-names = ["house-stuck.png", "lead-tower-house.png", "lure-totem-pit.png", "items.png"]
+names = ["house-stuck.png", "lead-tower-house.png", "lure-totem-pit.png", "items.png", "config.png"]
 # Day shots keep the default brightness limits. The night lead frames a lit interior inside a dark
 # exterior: the measured capture had mean 35.6 and 0.31 dark pixels, so its limits leave a deliberate
 # margin below those values while still rejecting a blank or black frame.

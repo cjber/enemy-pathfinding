@@ -22,12 +22,17 @@
     {
       "file": "docs/screenshots/items.png",
       "title": "Crafting the totem and lens",
-      "description": "The Lure Totem and the Surveyor's Lens are crafted at a workbench and an anvil."
+      "description": "Craft the Lure Totem at a workbench and the Surveyor's Lens at an anvil."
     },
     {
       "file": "docs/screenshots/house-stuck.png",
       "title": "Without the mod",
-      "description": "A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of using the stairs."
+      "description": "A two-storey house with Enemy Pathfinding turned off: the goblin peons walk in and stay on the ground floor under the player instead of climbing the platforms."
+    },
+    {
+      "file": "docs/screenshots/config.png",
+      "title": "Server settings",
+      "description": "Set how far enemies can search and how long they wait before planning a route."
     }
   ]
 }

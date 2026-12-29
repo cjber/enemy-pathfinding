@@ -1,0 +1,50 @@
+{
+	"Configs": {
+		"EnemyPathfindingConfig": {
+			"DisplayName": "Wyznaczanie tras wrogów",
+			"Enabled": {
+				"Label": "Włącz wyznaczanie tras wrogów",
+				"Tooltip": "Pomaga zablokowanym wrogom naziemnym omijać przeszkody w drodze do gracza."
+			},
+			"SearchRangeTiles": {
+				"Label": "Zasięg wyszukiwania (bloki)",
+				"Tooltip": "Z jakiej odległości od gracza wróg może planować trasę, w blokach."
+			},
+			"MaxJumpTiles": {
+				"Label": "Maksymalny skok (bloki)",
+				"Tooltip": "Na jak wysoką półkę wróg może zaplanować skok, w blokach."
+			},
+			"MaxFallTiles": {
+				"Label": "Maksymalny spadek (bloki)",
+				"Tooltip": "Z jak wysokiej półki wróg może zaplanować zejście, w blokach."
+			},
+			"StuckTicks": {
+				"Label": "Czas do wyznaczenia trasy (takty)",
+				"Tooltip": "Jak długo wróg musi tkwić w miejscu, zanim zaplanuje trasę. 60 taktów to jedna sekunda."
+			},
+			"MaxPlansPerTick": {
+				"Label": "Liczba tras na takt",
+				"Tooltip": "Ile tras łącznie mogą zacząć planować wszyscy wrogowie w jednym takcie gry. Po osiągnięciu limitu pozostali próbują ponownie w następnym takcie."
+			},
+			"AvoidLiquids": {
+				"Label": "Omijaj ciecze",
+				"Tooltip": "Kieruje wrogów wokół zbiorników wody, lawy, miodu i Blasku."
+			},
+			"ExcludedNpcs": {
+				"Label": "Wykluczeni wrogowie",
+				"Tooltip": "Typy wrogów, którymi wyznaczanie tras nigdy nie będzie sterować, np. wrogowie z innych modów."
+			}
+		}
+	},
+	"Items": {
+		"LureTotem": {
+			"DisplayName": "Totem przynęty",
+			"Tooltip": "Wrogowie naziemni, którzy mogą tu dotrzeć, idą tu zamiast do ciebie\nCzekają kilka sekund i wracają do polowania\nWrogowie w promieniu 10 bloków od ciebie ignorują totem"
+		},
+		"SurveyorsLens": {
+			"DisplayName": "Soczewka geodety",
+			"Tooltip": "Pokazuje trasę każdego wroga\nDziała w ekwipunku lub w slocie na akcesoria"
+		}
+	},
+	"Tiles.LureTotemTile.MapEntry": "Totem przynęty"
+}
