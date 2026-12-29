@@ -8,7 +8,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 TERRARIA = "de-DE es-ES fr-FR it-IT pl-PL pt-BR ru-RU zh-Hans".split()
 # Localizers can reorder placeholders, but each argument, chat tag and tooltip break must survive.
-TOKEN = re.compile(r"\{[^{}]+\}|\[(?:i(?:/[^:\]]+)?|c/[^:\]]+):[^\]]+\]|\n")
+TOKEN = re.compile(r"\{[^{}]+\}|\[i(?:/[^:\]]+)?:[^\]]+\]|\[c/[^:\]]+:|\n")
 
 
 def unique(pairs):
