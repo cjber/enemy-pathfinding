@@ -1,19 +1,14 @@
 """Check each shipped locale against the mod's English catalog."""
 
 from collections import Counter
-import json
+import hjson
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-STARDEW = "de es fr hu it ja ko pt ru tr zh".split()
 TERRARIA = "de-DE es-ES fr-FR it-IT pl-PL pt-BR ru-RU zh-Hans".split()
-# Both games allow placeholders to move. Counts matter when a value occurs twice.
-TOKEN = re.compile(
-    r"\{\{[^{}]+\}\}|\{[^{}]+\}|\[(?:i(?:/[^:\]]+)?|c/[^:\]]+):[^\]]+\]"
-    r"|\([A-Za-z]+\)(?:[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*|(?=\{\{))|\[\d+\]|%item\b.*?%%"
-    r"|\$[A-Za-z0-9]+|[#^@]"
-)
+# Localizers can reorder placeholders, but each argument, chat tag and tooltip break must survive.
+TOKEN = re.compile(r"\{[^{}]+\}|\[(?:i(?:/[^:\]]+)?|c/[^:\]]+):[^\]]+\]|\n")
 
 
 def unique(pairs):
@@ -37,22 +32,19 @@ def flatten(obj, prefix=""):
 
 
 def read(path):
-    parser = json
-    if path.suffix == ".hjson":
-        import hjson as parser
-
     try:
-        data = parser.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+        data = hjson.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
         return unique(flatten(data))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"{path.name}: {exc}") from exc
 
 
 def main():
-    [source] = [*ROOT.glob("*/i18n/default.json"), *ROOT.glob("*/Localization/en-US_Mods.*.hjson")]
+    [source] = ROOT.glob("*/Localization/en-US_Mods.*.hjson")
     english = read(source)
-    languages = STARDEW if source.suffix == ".json" else TERRARIA
-    suffix = ".json" if source.suffix == ".json" else source.name.removeprefix("en-US")
+    suffix = source.name.removeprefix("en-US")
+    locales = {path.name.removesuffix(suffix) for path in source.parent.glob("*" + suffix)}
+    languages = sorted((locales | set(TERRARIA)) - {"en-US"})
     errors = []
     for language in languages:
         path = source.with_name(language + suffix)
