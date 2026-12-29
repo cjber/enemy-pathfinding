@@ -1,26 +1,26 @@
 {
   "schema": "mod-visual-proof/1",
   "standard": "mod-look/1",
-  "input_digest": "701fce301ec2d08315fb0e45b0fd5df5b7cc6348a440e035307197a74dfa98d3",
-  "source_commit": "499474e916b508e836334254f50879ac951736d1",
+  "input_digest": "bad1da5c18b327fa008e2acc49594d1da3858e36728d110b9138721b85c0ad75",
+  "source_commit": "2d87277ac87fad64592c5d1804f6b9921ceef509",
   "capture": {
     "script": "scripts/capture.sh",
     "where": "local",
-    "finished_at": "2026-12-26T20:08:52Z"
+    "finished_at": "2026-12-29T22:14:09Z"
   },
   "review": {
-    "reviewer": "model:claude-opus-5-6",
-    "reviewed_at": "2026-12-26T20:38:01Z",
+    "reviewer": "model:gpt-6",
+    "reviewed_at": "2026-12-29T22:16:00Z",
     "coverage": {
       "verdict": "pass",
-      "note": "Routing with the Surveyor's Lens, the mod-off comparison, the Lure Totem holding zombies in a pit, and both items with their crafting stations: every README feature, no near-duplicates."
+      "note": "The gallery shows an active route through a house, disabled routing, lens and totem crafting stations, enemies drawn to a totem, and all server settings."
     }
   },
   "images": [
     {
-      "path": "docs/screenshots/house-stuck.png",
+      "path": "docs/screenshots/config.png",
       "kind": "capture",
-      "sha256": "0ef794a850f1d3648481eca319de349b073f074236a5225bc9b32e6d7a837fd7",
+      "sha256": "8f224901d6c7eba71f1eaafada77566e8672513332094f362334d211519d57d3",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -29,15 +29,30 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass",
-        "LOOK-9": "pass"
+        "LOOK-8": "pass"
       },
-      "note": "Mod off: two goblin peons, partly overlapping, stand on the ground floor directly under the player."
+      "note": "The server menu fits all eight settings and shows the 60-tile range and 30-tick delay."
+    },
+    {
+      "path": "docs/screenshots/house-stuck.png",
+      "kind": "capture",
+      "sha256": "3a62ad1063a466a006fa66a9966ce970ced517077144eec6c2e3c74bc936ef7c",
+      "checks": {
+        "LOOK-1": "pass",
+        "LOOK-2": "pass",
+        "LOOK-3": "pass",
+        "LOOK-4": "pass",
+        "LOOK-5": "pass",
+        "LOOK-6": "pass",
+        "LOOK-7": "pass",
+        "LOOK-8": "pass"
+      },
+      "note": "Two goblin peons stay below the player with routing turned off."
     },
     {
       "path": "docs/screenshots/items.png",
       "kind": "capture",
-      "sha256": "918c21436ca3e76b21eaba4d4e4d81630173c2f49d2c7cd2079f627af5fa3106",
+      "sha256": "60f733e1558a6cb7fff898b00247db6bbfee08f22a67e09ac1808dcabefe0b0f",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -46,15 +61,14 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass",
-        "LOOK-9": "pass"
+        "LOOK-8": "pass"
       },
-      "note": "Placed Lure Totem between a workbench and an anvil beside the player; totem, lens, wood and torches in the hotbar. Cursor sits in the empty top-left corner. An earlier take with an unreadable buff timer was rejected."
+      "note": "The placed totem sits beside the two crafting stations and the hotbar shows the lens and totem."
     },
     {
       "path": "docs/screenshots/lead-tower-house.png",
       "kind": "capture",
-      "sha256": "c931c5733385bc58a360e0d19ad5439dd8859f9058fc470fc641364f7832b98f",
+      "sha256": "174c29c731ad4a78294353b4e2e23cb5d1fa4e33919d127de85e2f3aef5c15a1",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -63,15 +77,14 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass",
-        "LOOK-9": "pass"
+        "LOOK-8": "pass"
       },
-      "note": "Night house, all three storeys in frame: green route from the zombie on the second floor to the player on the top floor, two more zombies below. Chosen over a closer framing from the same build that cut off the roof and the right of the house."
+      "note": "Of two angles the closer one keeps the green route and yellow waypoint clear across both floors, with less dark ground."
     },
     {
       "path": "docs/screenshots/lure-totem-pit.png",
       "kind": "capture",
-      "sha256": "817002153e95de1d77d603d15a52686a79b12cfaa4965778b5d904a039d1fee0",
+      "sha256": "672da5f9b693c3da53f0e034f9b44c9bafe58b3e2168510b99791d06dda5890a",
       "checks": {
         "LOOK-1": "pass",
         "LOOK-2": "pass",
@@ -80,10 +93,9 @@
         "LOOK-5": "pass",
         "LOOK-6": "pass",
         "LOOK-7": "pass",
-        "LOOK-8": "pass",
-        "LOOK-9": "pass"
+        "LOOK-8": "pass"
       },
-      "note": "One zombie held on the pit floor on each side of the Lure Totem, a third dropping in, spikes at both edges. An earlier take was rejected because the zombies were still falling. The earth at the lower sides is unlit; the pit itself reads clearly."
+      "note": "Two zombies flank the totem at the bottom while another descends."
     },
     {
       "path": "media/icon-400.png",
@@ -92,7 +104,7 @@
       "checks": {
         "LOOK-10": "pass"
       },
-      "note": "Unchanged hand-placed carved totem head on a plain blue background, clear margins and strong silhouette."
+      "note": "The horned totem stands out against the blue background."
     }
   ]
 }
